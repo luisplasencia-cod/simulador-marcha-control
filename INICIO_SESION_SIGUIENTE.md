@@ -2,6 +2,13 @@
 
 Si eres Claude y Luis dijo «continuar»: lee ESTE bloque primero; lo de más abajo (desde «HISTORIA») es de la mañana y queda solo como referencia. **Reglas de Luis: todo se documenta (Objetivo → Metodología → Resultado → Limitaciones → Fuentes), sin suponer ni inventar; horas con `date`; respuestas cortas, un tema por intercambio.**
 
+## 🆕 00000. (2026-12-01, laptop) MONTAJE CAMBIA 37→31 cm — HACER ESTO ANTES DE CUALQUIER OTRA COSA, MANDA SOBRE TODO LO DE ABAJO
+Luis va a modificar el residual limb; la distancia de montaje pasa de 37 a **31 cm**. Ver decisión completa en `CLAUDE.md` (buscar "montaje31"). Al llegar a la RPi, en este orden:
+1. `git pull` (trae `control/trayectorias_montaje31/{apoyo,balanceo}/Control_*_talla<165|170|174|180>_montaje31.csv`, generadas en la laptop con el mismo generador de siempre — ARTICULOQ2, sin tocar ese repo).
+2. **Copiar esos 8 CSV a `~/Projects/gaitsim-control/data/trajectories/`** (donde la interfaz los lee siempre) — esto lo hace la propia RPi cuando Luis diga «iniciar», no antes.
+3. Con el residual limb ya montado a 31 cm: **repetir el Ensayo A (rigidez k por ángulo)** para ver cómo cambiaron los parámetros frente a montaje37 (talón 26.4, plana 23.0, punta 2.4 N/mm) — esto es la preparación previa.
+4. Solo DESPUÉS de tener el Ensayo A con montaje31: seguir con la mejora correspondiente (actualizar `tabla_k_por_protesis.json` / ganancia programada con los nuevos k, y recién ahí continuar con lo demás pendiente de abajo — Fy/CoP, etc.).
+
 ## ⭐ 0000. AL DECIR «CONTINUAR»: `git pull` y seguir **`reportes/2026-11-20_protocolo_proxima_sesion_rpi.md`** (estado validado vs no validado, pendientes para pasar a Fy, pasos con comandos, frase exacta). Manda sobre §000, §00 y §0.2 donde choquen.
 
 ## 🟢 000. ESTADO AL CERRAR LA SESIÓN RPi DEL 2026-11-19 (11:55) — MANDA SOBRE LO DE ABAJO
