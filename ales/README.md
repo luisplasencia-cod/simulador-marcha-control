@@ -36,3 +36,28 @@ Sensores (los lee el ESP32): celda de carga HX711 (N, ~11 Hz), 2× VL53L1X (mm, 
 - Solo lee el puerto; no envía nada al ESP32.
 
 Prueba sin hardware: `.venv/bin/python ales/simular_esp32.py` (imprime un puerto falso `/dev/pts/N`) y luego el visor con `--puerto /dev/pts/N`.
+
+## Prueba escalonada automática (celda vs AMTI) — `app_escalones.py`
+Es la app de sensores con un panel abajo. El simulador baja el eje vertical y sostiene escalones de fuerza, medidos con el AMTI (control de fuerza con el código de Luis, que no se modifica). Graba solo y analiza al terminar.
+
+```bash
+# sin hardware (todo simulado)
+~/Projects/gaitsim-control/venv/bin/python ales/app_escalones.py --simulado
+# con hardware: tres ESP32, cada uno en su puerto (con dos CP2102 usar /dev/serial/by-path/...)
+~/Projects/gaitsim-control/venv/bin/python ales/app_escalones.py \
+    --puerto_sensores /dev/serial/by-path/<ESP32 de Ales> \
+    --puerto_motores  /dev/serial/by-path/<ESP32 de motores> \
+    --puerto_fz /dev/ttyAMA0
+```
+- **Por defecto:** escalones de 100 a 700 N, de 100 en 100, primero subiendo y luego bajando (13 por trial); se sostiene cada uno 6 s y se usan los últimos 3 s; 5 trials; 30 s de descanso entre trials. **Aborta a 800 N** (en el AMTI o en la celda), detiene el eje y lo sube al punto de partida.
+- **En cada trial:** tara del AMTI y de la celda (pie en el aire) → baja hasta contacto (Fz > 8 N) → rampa de 50 N/s hasta cada escalón y lo sostiene → sube al inicio.
+- **Antes de INICIAR:** escribir el hueco suela→AMTI **medido ahora** y marcar la casilla de confirmación. Nunca se usa HOME.
+- **También aborta si:** la celda deja de mandar datos más de 1 s, el AMTI da una lectura anómala, el descenso supera el hueco + 20 mm (sin contacto) o 50 mm después del contacto, el contador de pasos no sigue lo ordenado, o se pulsa ABORTAR.
+- **Resultados** en `ales/datos/escalones_<fecha>/`:
+  - `config.txt`: parámetros de la sesión.
+  - `trial_NN.csv`: todas las señales a ~70–100 Hz.
+  - `sensores_*.csv`: líneas crudas de la celda de cada trial.
+  - `resumen.csv`: una fila por escalón y trial.
+  - `analisis.txt` + `analisis_celda_vs_amti.png`: ajuste celda = a·Fz + b, R², RMSE, error por escalón (N y % del fondo de escala, 979 N), histéresis y repetibilidad (DE/CV entre trials).
+- **Volver a analizar una sesión:** `.venv/bin/python ales/analizar_escalones.py ales/datos/escalones_<fecha>`.
+- **Motor sin interfaz** (solo simulado, para pruebas): `~/Projects/gaitsim-control/venv/bin/python ales/escalones.py --simulado`.
