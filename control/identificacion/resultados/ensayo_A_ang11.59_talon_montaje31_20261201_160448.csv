@@ -1,0 +1,5 @@
+# fuente_fz=uart angulo_sagital_deg=11.59 etiqueta=talon_montaje31 hueco_mm=60.0 fmax_n=100.0 paso_pasos=16 inicio=20261201_160448 motivo=excepcion: error(5, 'Input/output error') pendientes=0
+t_s,fase,mm,F_N
+6.223,base,0.0,0.0
+7.803,aprox,25.0,-0.74
+8.331,aprox,29.0,-0.32

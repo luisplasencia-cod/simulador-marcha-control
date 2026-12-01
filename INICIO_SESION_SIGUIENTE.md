@@ -2,7 +2,11 @@
 
 Si eres Claude y Luis dijo «continuar»: lee ESTE bloque primero; lo de más abajo (desde «HISTORIA») es de la mañana y queda solo como referencia. **Reglas de Luis: todo se documenta (Objetivo → Metodología → Resultado → Limitaciones → Fuentes), sin suponer ni inventar; horas con `date`; respuestas cortas, un tema por intercambio.**
 
+## 🆕🆕 (2026-12-01, RPi, cierre) EMPEZAR POR: `reportes/2026-12-01_cierre_sesion_rpi.md` (decisiones pendientes + pasos en orden para cerrar Fz con montaje 31). Manda sobre lo de abajo.
+
 ## 🆕 00000. (2026-12-01, laptop) MONTAJE CAMBIA 37→31 cm — HACER ESTO ANTES DE CUALQUIER OTRA COSA, MANDA SOBRE TODO LO DE ABAJO
+> **(2026-12-01, RPi) Pasos 1–3 HECHOS:** pull, CSV copiados, Ensayo A montaje 31 completo (talón 8.1 / plano 15.3 / punta 1.9 N/mm). Falta el paso 4. Reporte: `reportes/2026-12-01_ensayo_A_montaje31.md`.
+> **(2026-12-01, RPi, tarde) Paso 4 HECHO (opción A, decisión de Luis):** interfaz `k_asumido`=15.3 y `K_DIN_TABLA_K`×0.667 (supuesto). Para cerrar Fz con montaje 31 seguir **`reportes/2026-12-01_protocolo_cierre_fz_montaje31.md`** (checklist: `reportes/2026-12-01_checklist_cierre_fz.md`; simulación: `reportes/2026-12-01_simulacion_lazo_fz_montaje31.md`). **Puertos:** hay 2 ESP32 CP2102 con el mismo serial (motores + Ales) → by-id es AMBIGUO; usar `herramientas/identificar_esp32.py` (motores = by-path `usb-0:1`, conector azul; Ales = `usb-0:2`, negro). La interfaz ya no abre el puerto de Ales. Sensores de Ales: `herramientas/registrar_sensores_ales.py` (su IMU BNO055 no responde).
 Luis va a modificar el residual limb; la distancia de montaje pasa de 37 a **31 cm**. Ver decisión completa en `CLAUDE.md` (buscar "montaje31"). Al llegar a la RPi, en este orden:
 1. `git pull` (trae `control/trayectorias_montaje31/{apoyo,balanceo}/Control_*_talla<165|170|174|180>_montaje31.csv`, generadas en la laptop con el mismo generador de siempre — ARTICULOQ2, sin tocar ese repo).
 2. **Copiar esos 8 CSV a `~/Projects/gaitsim-control/data/trajectories/`** (donde la interfaz los lee siempre) — esto lo hace la propia RPi cuando Luis diga «iniciar», no antes.

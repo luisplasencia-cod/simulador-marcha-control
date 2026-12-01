@@ -1,0 +1,8 @@
+# fuente_fz=uart angulo_sagital_deg=0.0 etiqueta=plana_montaje31 hueco_mm=75.0 fmax_n=150.0 paso_pasos=16 inicio=20261201_155354 motivo=excepcion: error(5, 'Input/output error') pendientes=0
+t_s,fase,mm,F_N
+6.221,base,0.0,0.0
+7.791,aprox,25.0,-0.29
+8.313,aprox,29.0,-0.01
+8.841,aprox,33.0,-0.09
+9.363,aprox,37.0,-0.11
+9.88,aprox,41.0,0.03

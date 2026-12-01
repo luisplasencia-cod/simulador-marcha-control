@@ -17,7 +17,10 @@ from ajuste_k import k_por_bandas
 
 PASOS_MM = 80
 ap = argparse.ArgumentParser()
-ap.add_argument("--puerto", default="/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0")
+ap.add_argument("--puerto", required=True, help="ESP32 de MOTORES (/dev/ttyUSBn). Obligatorio desde 2026-12-01: hay 2 CP2102 identicos (motores y celda de Ales) y el enlace by-id es ambiguo")
+ap.add_argument("--fuente_fz", choices=["uart", "spi"], default="uart", help="uart = ESP32 de lectura (vigente desde 2026-11-18); spi = cableado viejo RPi-ADS1256")
+ap.add_argument("--puerto_fz", default="/dev/ttyAMA0")
+ap.add_argument("--signo_fz", type=float, default=1.0)
 ap.add_argument("--paso_pasos", type=int, default=16, help="16 pasos = 0.2 mm por escalon")
 ap.add_argument("--umbral_contacto_n", type=float, default=8.0)
 ap.add_argument("--fmax_n", type=float, default=150.0)
@@ -44,12 +47,16 @@ if not a.ejecutar:
 if not a.hueco_remedido:
     sys.exit("Abortado: falta --hueco_remedido (el hueco se mide de nuevo antes de CADA corrida, regla de Luis).")
 
-import serial
-from leer_ads1256_fz import ADS1256, volts_a_newtons
+import serial, termios
+if a.fuente_fz == "spi":
+    from leer_ads1256_fz import ADS1256, volts_a_newtons
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import lazo_fz_tiempo_real as _L
 sello = datetime.now().strftime("%Y%m%d_%H%M%S")
 salida = a.salida or f"control/identificacion/resultados/ensayo_A_ang{a.angulo_deg:g}_{a.etiqueta or 'sin_etiqueta'}_{sello}.csv"
 Path(salida).parent.mkdir(parents=True, exist_ok=True); Path(a.en_vivo).parent.mkdir(parents=True, exist_ok=True)
-cab = f"# angulo_sagital_deg={a.angulo_deg} etiqueta={a.etiqueta} hueco_mm={a.hueco_mm} fmax_n={a.fmax_n} paso_pasos={a.paso_pasos} inicio={sello}\n"
+cab = f"# fuente_fz={a.fuente_fz} angulo_sagital_deg={a.angulo_deg} etiqueta={a.etiqueta} hueco_mm={a.hueco_mm} fmax_n={a.fmax_n} paso_pasos={a.paso_pasos} inicio={sello}\n"
 vivo = open(a.en_vivo, "w", buffering=1); vivo.write(cab); vivo.write("t_s,fase,mm,F_N\n")
 filas = []; T0 = time.monotonic()
 _evp = a.en_vivo.replace("en_vivo", "eventos"); _nuevo = (not Path(_evp).exists()) or Path(_evp).stat().st_size == 0
@@ -67,6 +74,8 @@ def fz(n=50, intentos=6):
     global adc
     for i in range(intentos):
         try:
+            if a.fuente_fz == "uart":   # cada leer_n = bloque de 7 muestras filtradas (~7 ms): n muestras ~ n/7 bloques
+                return st.median(adc.leer_n() for _ in range(max(1, n // 7)))
             return st.median(volts_a_newtons(adc.leer_volts()) for _ in range(n))
         except (TimeoutError, RuntimeError, OSError) as e:
             print(f"  ADC fallo ({type(e).__name__}); recuperando {i+1}/{intentos}", flush=True)
@@ -95,28 +104,33 @@ def conectar(rapido=False):
         except Exception as e:
             print(f"  puerto no disponible ({str(e)[:60]}); espero 8 s ({i+1}/10)", flush=True); time.sleep(8.0)
     raise RuntimeError("puerto serie irrecuperable")
-ser = None; conectar()
 def abrir_adc(intentos=6):
     """El init verifica por lectura de vuelta; un error de bit SPI puntual lo hace fallar -> reintentar."""
+    if a.fuente_fz == "uart":
+        try:
+            L = _L.LectorFzUART(a.puerto_fz, signo=a.signo_fz); L.leer_n(); return L
+        except Exception as e: sys.exit(f"Fz por UART no disponible ({e}): abortado SIN mover nada.")
     for i in range(intentos):
         try: return ADS1256()
         except RuntimeError as e:
             print(f"  init ADC intento {i+1}/{intentos} fallo: {e}"); time.sleep(0.5)
     sys.exit("ADC no inicializa tras reintentos: abortado SIN mover nada.")
 adc = abrir_adc(); f0 = 0.0; bajados = 0; motivo = "?"  # adc global usado por fz()
-ejecutado = [False]
+ser = None; conectar()   # el ESP32 de motores se abre DESPUES de confirmar Fz (abrirlo lo reinicia)
+ejecutado = [False]; escrito = [False]
 def mover(p, fase):
     """Manda MANUAL y mientras se mueve registra Fz continua (~50 Hz) para el visor en vivo.
     En fase fina/subida un corte del USB NO aborta: reconecta y reintenta (la duda de posicion es <=0.2 mm, irrelevante para k).
     En la aproximacion larga (25-100 mm) un corte SI aborta (la duda seria de decenas de mm)."""
     global bajados
     for intento in range(5):
-        ejecutado[0] = False
+        ejecutado[0] = False; escrito[0] = False
         try:
             _mover_una_vez(p, fase); return
-        except (serial.SerialException, OSError, RuntimeError) as e:
+        except (serial.SerialException, OSError, RuntimeError, termios.error) as e:   # termios.error (Input/output error) = corte USB; no hereda de OSError (2026-12-01)
             ev("ERROR_serial", f"{fase} {p} ejecutado={ejecutado[0]} {str(e)[:50]}")
-            if ejecutado[0] or fase not in ("fino", "sube") or intento == 4: raise   # si ya se ejecuto NO se repite (duplicaria el movimiento)
+            # 2026-12-01: en aprox/medio tambien se reintenta, pero SOLO si el comando no llego a escribirse (sin duda de posicion)
+            if ejecutado[0] or (fase not in ("fino", "sube") and escrito[0]) or intento == 4: raise   # si ya se ejecuto NO se repite (duplicaria el movimiento)
             print(f"  corte del USB en fase {fase} ({str(e)[:40]}): reconecto y continuo ({intento+1}/5)", flush=True)
             conectar(rapido=True)
 
@@ -124,7 +138,7 @@ def _mover_una_vez(p, fase):
     global bajados
     ev("cmd", f"{fase} {p}")
     try:
-        ser.reset_input_buffer(); ser.write(f"<MANUAL:1:{p}>".encode())
+        ser.reset_input_buffer(); escrito[0] = True; ser.write(f"<MANUAL:1:{p}>".encode())
         r = ser.readline().decode(errors="replace").strip()
     except Exception as e:
         ev("ERROR_serial", f"{fase} {str(e)[:50]}"); raise

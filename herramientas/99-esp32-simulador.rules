@@ -1,0 +1,24 @@
+# Nombres estables para los dos ESP32 del simulador (Raspberry Pi 5). Propuesta 2026-12-01 — NO instalada.
+#
+# Por que: los dos ESP32 usan CP2102 con el MISMO numero de serie (0001), asi que /dev/serial/by-id/... es ambiguo
+# y ttyUSB0/1 cambian tras cada corte USB. Esta regla nombra el puerto segun el CONECTOR FISICO de la Pi (ID_PATH).
+#
+# LIMITACION: funciona solo si cada cable va SIEMPRE al mismo conector. Conectores (medido 2026-12-01, controlador
+# USB xhci-hcd.1; el otro controlador, xhci-hcd.0, tiene la pantalla tactil en su azul y el teclado en su negro):
+#   usb-0:1  -> conector AZUL  (USB 3.0) del controlador xhci-hcd.1 = ESP32 de MOTORES
+#   usb-0:2  -> conector NEGRO (USB 2.0) del controlador xhci-hcd.1 = ESP32 de ALES
+#   Cual de los dos azules / negros (arriba o abajo) es: NO verificado. Es el azul que NO tiene la pantalla tactil y
+#   el negro que NO tiene el teclado. Si se cambian los cables de conector, los nombres quedan CRUZADOS: comprobar
+#   siempre con  .venv/bin/python herramientas/identificar_esp32.py  (escucha solo el de Ales).
+#
+# Instalar (Luis, con sudo):
+#   sudo cp /home/simgaitlibra/simulador-marcha-control/herramientas/99-esp32-simulador.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger --action=add --subsystem-match=tty
+#   ls -l /dev/esp32_motores /dev/esp32_ales
+# (el trigger solo recrea los enlaces; no reinicia los ESP32 ni abre los puertos)
+# Desinstalar:
+#   sudo rm /etc/udev/rules.d/99-esp32-simulador.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --action=add --subsystem-match=tty
+
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_PATH}=="platform-xhci-hcd.1-usb-0:1:1.0", SYMLINK+="esp32_motores"
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="10c4", ENV{ID_MODEL_ID}=="ea60", ENV{ID_PATH}=="platform-xhci-hcd.1-usb-0:2:1.0", SYMLINK+="esp32_ales"

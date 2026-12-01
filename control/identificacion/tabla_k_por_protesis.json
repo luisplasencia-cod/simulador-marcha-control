@@ -3,14 +3,22 @@
   "protesis": [
     {
       "nombre": "pie_pasivo_1 (la unica probada hasta ahora)",
-      "fecha_ensayo": "2026-11-05",
-      "k_por_condicion_n_mm": {
-        "talon (+11.14 deg)": 26.4,
-        "plana (0 deg)": 23.0,
-        "punta (-37.3 deg)": 2.4
+      "fecha_ensayo": "2026-12-01 (montaje 31 cm); antes 2026-11-05 (montaje 37 cm)",
+      "k_asumido_etapa1_n_mm": 15.3,
+      "notas": "VIGENTE = montaje 31 cm (residual limb nuevo, 2026-12-01): 1 pasada por condicion, el mas rigido ahora es PLANO. Detalle: reportes/2026-12-01_ensayo_A_montaje31.md. Montaje 37 (anterior) guardado arriba.",
+      "montaje_37cm_2026-11-05": {
+        "k_por_condicion_n_mm": {
+          "talon (+11.14 deg)": 26.4,
+          "plana (0 deg)": 23.0,
+          "punta (-37.3 deg)": 2.4
+        },
+        "k_asumido_etapa1_n_mm": 26.4
       },
-      "k_asumido_etapa1_n_mm": 26.4,
-      "notas": "1 pasada por condicion, sin repetibilidad medida. Detalle: reportes/ESTADO_Y_PENDIENTES_para_retomar.md"
+      "k_por_condicion_n_mm": {
+        "talon (+11.59 deg)": 8.1,
+        "plana (0 deg)": 15.3,
+        "punta (-37.55 deg)": 1.9
+      }
     }
   ]
 }

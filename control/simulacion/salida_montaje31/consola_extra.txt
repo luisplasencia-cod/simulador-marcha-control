@@ -1,0 +1,67 @@
+== demanda: fraccion del apoyo con |v| > 112 mm/s (9000 pasos/s), p95, y donde
+B37 40 vpico 46 mm/s en 1.0 %; p95 21 ; frac>112: 0.0 % ( - - - %) Dmax 10.2 @ 88 % D@15% 4.3 D@80% 7.0
+B37 60 vpico 70 mm/s en 1.0 %; p95 36 ; frac>112: 0.0 % ( - - - %) Dmax 17.8 @ 88 % D@15% 9.5 D@80% 14.7
+B37 80 vpico 94 mm/s en 1.0 %; p95 47 ; frac>112: 0.0 % ( - - - %) Dmax 24.4 @ 86 % D@15% 14.0 D@80% 21.9
+B31_s0.7 40 vpico 227 mm/s en 1.0 %; p95 67 ; frac>112: 3.2 % ( 0.0 - 3.1 %) Dmax 44.0 @ 13 % D@15% 42.2 D@80% 32.1
+B31_s0.7 60 vpico 343 mm/s en 1.0 %; p95 90 ; frac>112: 3.6 % ( 0.0 - 3.5 %) Dmax 59.3 @ 13 % D@15% 57.2 D@80% 46.1
+B31_s0.7 80 vpico 454 mm/s en 1.0 %; p95 107 ; frac>112: 4.4 % ( 0.0 - 97.0 %) Dmax 72.0 @ 13 % D@15% 70.1 D@80% 58.8
+B31_s1.0 40 vpico 158 mm/s en 1.0 %; p95 48 ; frac>112: 2.0 % ( 1.0 - 3.0 %) Dmax 29.5 @ 5 % D@15% 24.9 D@80% 15.9
+B31_s1.0 60 vpico 239 mm/s en 1.0 %; p95 59 ; frac>112: 3.0 % ( 0.0 - 3.0 %) Dmax 39.4 @ 5 % D@15% 35.5 D@80% 25.6
+B31_s1.0 80 vpico 317 mm/s en 1.0 %; p95 71 ; frac>112: 3.0 % ( 0.0 - 3.0 %) Dmax 47.1 @ 5 % D@15% 44.5 D@80% 34.6
+B31_s1.3 40 vpico 121 mm/s en 1.0 %; p95 39 ; frac>112: 1.2 % ( 1.0 - 2.2 %) Dmax 22.3 @ 5 % D@15% 15.7 D@80% 7.1
+B31_s1.3 60 vpico 183 mm/s en 1.0 %; p95 47 ; frac>112: 2.8 % ( 0.0 - 2.8 %) Dmax 29.9 @ 5 % D@15% 23.8 D@80% 14.6
+B31_s1.3 80 vpico 243 mm/s en 1.0 %; p95 54 ; frac>112: 3.0 % ( 0.0 - 3.0 %) Dmax 35.9 @ 5 % D@15% 30.7 D@80% 21.5
+== montaje 37 con parametros VIGENTES de la interfaz (k_as 26.4, tabla 37, ff 0.7, adelanto 30) -- referencia de lo que daria el montaje viejo hoy
+m37 vigente 40 p1 7.48 p5 3.33 p10 3.26 r10 0.9933 comp 11.3 sat 0
+m37 vigente 60 p1 6.03 p5 3.17 p10 3.17 r10 0.9937 comp 19.1 sat 0
+m37 vigente 80 p1 6.83 p5 3.64 p10 3.73 r10 0.9913 comp 25.9 sat 0
+== montaje 31 (B, s=1): dónde está el error de la pisada 10 (RMSE %BW por fase) y dónde ocurre la compresión máx.
+40 A_vigente RMSE%BW por fase [9.3, 9.3, 1.0, 2.1, 1.4] comp_max p10 33.9 @ 7 % ; max en 10 pisadas 33.9 @ pisada 10 n_sat por pisada [0, 0, 0, 0, 0, 0, 0, 0, 1, 0]
+40 param37 RMSE%BW por fase [11.9, 12.1, 1.6, 2.4, 1.4] comp_max p10 33.1 @ 9 % ; max en 10 pisadas 33.1 @ pisada 10 n_sat por pisada [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+60 A_vigente RMSE%BW por fase [13.4, 9.6, 1.0, 2.1, 1.3] comp_max p10 45.5 @ 9 % ; max en 10 pisadas 45.5 @ pisada 10 n_sat por pisada [10, 14, 19, 23, 24, 24, 25, 25, 25, 26]
+60 param37 RMSE%BW por fase [13.0, 11.5, 1.5, 2.4, 1.4] comp_max p10 44.8 @ 9 % ; max en 10 pisadas 44.8 @ pisada 10 n_sat por pisada [0, 0, 0, 4, 11, 13, 17, 19, 21, 23]
+80 A_vigente RMSE%BW por fase [17.2, 11.2, 1.6, 2.3, 1.2] comp_max p10 54.4 @ 12 % ; max en 10 pisadas 54.4 @ pisada 10 n_sat por pisada [12, 15, 21, 26, 27, 27, 28, 29, 29, 29]
+80 param37 RMSE%BW por fase [17.2, 12.8, 2.0, 2.5, 2.1] comp_max p10 53.6 @ 13 % ; max en 10 pisadas 53.6 @ pisada 10 n_sat por pisada [0, 0, 0, 10, 16, 20, 25, 26, 26, 26]
+== sensibilidad: v_max 12000 y escala x12/x14 (80 kg, B, s=1 y s=0.7, parámetros vigentes)
+s=1.0 v_max 9000 x10: p1 11.59 p5 7.46 p10 7.56 r10 0.9741 comp 54.4 sat 243
+s=1.0 v_max 12000 x10: p1 11.52 p5 6.46 p10 6.13 r10 0.9810 comp 53.9 sat 104
+s=1.0 v_max 9000 x12: p1 10.40 p5 6.20 p10 6.27 r10 0.9805 comp 54.3 sat 218
+s=1.0 v_max 9000 x14: p1 9.47 p5 5.38 p10 5.30 r10 0.9850 comp 54.3 sat 182
+s=0.7 v_max 9000 x10: p1 13.81 p5 10.35 p10 10.52 r10 0.9566 comp 81.2 sat 368
+s=0.7 v_max 12000 x10: p1 13.59 p5 8.58 p10 8.36 r10 0.9692 comp 81.3 sat 215
+s=0.7 v_max 9000 x12: p1 12.59 p5 8.73 p10 8.83 r10 0.9668 comp 82.3 sat 347
+s=0.7 v_max 9000 x14: p1 11.67 p5 7.49 p10 7.53 r10 0.9737 comp 82.4 sat 328
+== 40/60 kg con escala x10, s=0.7 con v_max 9000 ya mostrado; compresion con g=0 (cota superior, sin geometría) lazo cerrado
+g0 s1 40 p1 9.24 p5 5.01 p10 4.90 r10 0.9866 comp 42.9 sat 27
+g0 s1 60 p1 9.17 p5 5.86 p10 6.07 r10 0.9817 comp 55.5 sat 235
+g0 s1 80 p1 11.43 p5 7.46 p10 7.53 r10 0.9752 comp 66.6 sat 263
+== sobrepaso del primer pico vs tope de fuerza por defecto de la interfaz (1.25 x pico)
+valid m37 40 real Fmax [463, 457, 455, 453, 458] sim B [463, 459, 456, 454, 454]
+valid m37 80 real Fmax [890, 910, 913, 912, 916, 919] sim B [888, 909, 915, 915, 915, 917]
+40 s 0.7 vigente tope 578 Fmax [620, 605, 588, 575, 568, 563, 561, 560, 560, 560] pisadas sobre tope: [1, 2, 3]
+40 s 0.7 vigente_ff0 tope 578 Fmax [578, 604, 601, 587, 575, 565, 560, 557, 556, 556] pisadas sobre tope: [2, 3, 4]
+40 s 0.7 param37 tope 578 Fmax [572, 609, 618, 615, 609, 601, 595, 590, 585, 584] pisadas sobre tope: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+40 s 1.0 vigente tope 578 Fmax [642, 588, 562, 551, 546, 543, 542, 541, 541, 541] pisadas sobre tope: [1, 2]
+40 s 1.0 vigente_ff0 tope 578 Fmax [603, 586, 565, 550, 542, 536, 534, 533, 533, 533] pisadas sobre tope: [1, 2]
+40 s 1.0 param37 tope 578 Fmax [651, 626, 604, 588, 578, 571, 568, 566, 564, 564] pisadas sobre tope: [1, 2, 3, 4, 5]
+40 s 1.3 vigente tope 578 Fmax [634, 570, 546, 536, 533, 531, 531, 530, 530, 530] pisadas sobre tope: [1]
+40 s 1.3 vigente_ff0 tope 578 Fmax [599, 563, 540, 529, 524, 521, 520, 520, 520, 520] pisadas sobre tope: [1]
+40 s 1.3 param37 tope 578 Fmax [679, 615, 582, 565, 558, 554, 552, 551, 551, 551] pisadas sobre tope: [1, 2, 3]
+60 s 0.7 vigente tope 867 Fmax [899, 882, 865, 854, 850, 848, 849, 850, 852, 853] pisadas sobre tope: [1, 2]
+60 s 0.7 vigente_ff0 tope 867 Fmax [849, 879, 878, 867, 859, 855, 854, 854, 855, 857] pisadas sobre tope: [2, 3, 4]
+60 s 0.7 param37 tope 867 Fmax [844, 893, 903, 896, 887, 879, 877, 876, 876, 878] pisadas sobre tope: [2, 3, 4, 5, 6, 7, 8, 9, 10]
+60 s 1.0 vigente tope 867 Fmax [920, 862, 833, 819, 814, 811, 809, 809, 809, 809] pisadas sobre tope: [1]
+60 s 1.0 vigente_ff0 tope 867 Fmax [875, 856, 834, 818, 808, 802, 800, 799, 799, 798] pisadas sobre tope: [1]
+60 s 1.0 param37 tope 867 Fmax [931, 909, 885, 867, 854, 845, 841, 838, 837, 836] pisadas sobre tope: [1, 2, 3]
+60 s 1.3 vigente tope 867 Fmax [906, 837, 809, 797, 793, 790, 789, 788, 788, 788] pisadas sobre tope: [1]
+60 s 1.3 vigente_ff0 tope 867 Fmax [866, 827, 802, 789, 782, 779, 777, 776, 777, 776] pisadas sobre tope: []
+60 s 1.3 param37 tope 867 Fmax [957, 892, 856, 836, 827, 821, 818, 816, 815, 815] pisadas sobre tope: [1, 2]
+80 s 0.7 vigente tope 1156 Fmax [1108, 1132, 1136, 1134, 1134, 1136, 1140, 1144, 1149, 1154] pisadas sobre tope: []
+80 s 0.7 vigente_ff0 tope 1156 Fmax [1012, 1118, 1162, 1172, 1172, 1172, 1174, 1177, 1182, 1186] pisadas sobre tope: [3, 4, 5, 6, 7, 8, 9, 10]
+80 s 0.7 param37 tope 1156 Fmax [967, 1077, 1134, 1150, 1155, 1152, 1152, 1153, 1156, 1160] pisadas sobre tope: [9, 10]
+80 s 1.0 vigente tope 1156 Fmax [1217, 1167, 1137, 1118, 1110, 1106, 1105, 1105, 1106, 1108] pisadas sobre tope: [1, 2]
+80 s 1.0 vigente_ff0 tope 1156 Fmax [1116, 1161, 1159, 1144, 1127, 1115, 1110, 1107, 1106, 1106] pisadas sobre tope: [2, 3]
+80 s 1.0 param37 tope 1156 Fmax [1145, 1175, 1181, 1174, 1162, 1152, 1144, 1139, 1137, 1138] pisadas sobre tope: [2, 3, 4, 5]
+80 s 1.3 vigente tope 1156 Fmax [1251, 1157, 1112, 1092, 1083, 1078, 1076, 1075, 1075, 1075] pisadas sobre tope: [1, 2]
+80 s 1.3 vigente_ff0 tope 1156 Fmax [1156, 1148, 1121, 1097, 1080, 1068, 1062, 1059, 1058, 1058] pisadas sobre tope: [1]
+80 s 1.3 param37 tope 1156 Fmax [1244, 1204, 1173, 1151, 1136, 1125, 1118, 1113, 1111, 1110] pisadas sobre tope: [1, 2, 3]

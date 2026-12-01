@@ -1,0 +1,4 @@
+# fuente_fz=uart angulo_sagital_deg=11.59 etiqueta=talon_montaje31 hueco_mm=60.0 fmax_n=100.0 paso_pasos=16 inicio=20261201_160555 motivo=excepcion: RuntimeError('puerto serie irrecuperable') pendientes=0
+t_s,fase,mm,F_N
+6.221,base,0.0,0.0
+7.792,aprox,25.0,-0.68

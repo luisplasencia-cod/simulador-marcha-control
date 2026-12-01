@@ -15,7 +15,7 @@ for r in a.rutas:
 def leer(f):
     cab, mm, F, fase = "", [], [], []
     for l in open(f):
-        if l.startswith("# angulo"): cab = l[2:].strip()
+        if l.startswith("#") and "angulo_sagital_deg=" in l: cab = l[2:].strip()   # 2026-12-01: el encabezado puede empezar con fuente_fz=
         elif l.startswith("#") or l.startswith("t_s"): continue
         else:
             p = l.strip().split(",")

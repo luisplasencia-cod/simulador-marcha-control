@@ -18,7 +18,12 @@ from src.ui.theme_manager import ThemeManager
 CMD = "/home/simgaitlibra/simulador-marcha-control/logs/interfaz_cmd.txt"
 app = QApplication(sys.argv)
 tm = ThemeManager(); app.setStyleSheet(APP_STYLESHEET()); tm.theme_changed.connect(lambda _n: app.setStyleSheet(APP_STYLESHEET()))
-w = MainWindow(serial_port="/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0", theme_manager=tm); w.showFullScreen()
+# 2026-12-01: by-id es ambiguo (el ESP32 de Ales tiene un CP2102 identico, serie 0001). Puerto de MOTORES por conector
+# (port_select: /dev/esp32_motores > logs/puertos_esp32.json > by-path usb-0:1) o explicito con --puerto <by-path>.
+from src.communication.port_select import resolve_motors_port
+PUERTO = resolve_motors_port(sys.argv[sys.argv.index("--puerto") + 1] if "--puerto" in sys.argv else None)
+print(time.strftime("%H:%M:%S"), "puerto ESP32 de motores:", PUERTO, "->", os.path.realpath(PUERTO), flush=True)
+w = MainWindow(serial_port=PUERTO, theme_manager=tm); w.showFullScreen()
 cs, fz, sm = w._connection_screen, w._fz_control_screen, w._bridge.state_machine
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 
