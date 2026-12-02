@@ -9,5 +9,6 @@ Fijadas por Ales el 2026-11-30 y el 2026-12-01. Leer este archivo al inicio de c
 5. **Antes de apagar la Pi:** hacer commit y push a GitHub de `ales/`.
 
 ## Notas
+- **(2026-12-02, aviso de Luis) Antes de mover cualquier eje: leer `ales/AVISO_DE_LUIS.md`.** El lazo de Fz y el movimiento quedan pendientes de Luis; para probar algo que mueva el simulador, llamarlo.
 - `REPORTE.md` (raíz del repo) es el registro anterior de Ales, de la sesión 2026-11-30. Su copia vive en `ales/reportes/2026-11-30.md`. Qué hacer con el de la raíz queda pendiente de que Ales lo decida.
 - Repo: `git@github.com:luisplasencia-cod/simulador-marcha-control.git`, rama `master`.
