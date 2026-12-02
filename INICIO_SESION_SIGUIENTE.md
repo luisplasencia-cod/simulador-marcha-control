@@ -2,6 +2,8 @@
 
 Si eres Claude y Luis dijo «continuar»: lee ESTE bloque primero; lo de más abajo (desde «HISTORIA») es de la mañana y queda solo como referencia. **Reglas de Luis: todo se documenta (Objetivo → Metodología → Resultado → Limitaciones → Fuentes), sin suponer ni inventar; horas con `date`; respuestas cortas, un tema por intercambio.**
 
+## 🆕🆕🆕 (2026-12-02, RPi, cierre ≈15:40) EMPEZAR POR: `reportes/2026-12-02_sesion_rpi_seguridad_fz.md` — Fz NO cerrado (0 pisadas). Incidente: la búsqueda de contacto bajó 328 mm sin detectar Fz (AMTI saturado, probable) y levantó la estructura. Ya hay prueba de vida de Fz, ventana de chequeo, tope 200 mm y reglas de seguridad (interfaz `main` `4cba184`, solo simulación). Pasos: comprobar AMTI con NetForce + `herramientas/visor_fz_uart.py` → HOME sin prótesis → medir hueco en X 20 cm → preparar → protocolo 12-01 desde el paso 5. Manda sobre lo de abajo.
+
 ## 🆕🆕 (2026-12-01, RPi, cierre) EMPEZAR POR: `reportes/2026-12-01_cierre_sesion_rpi.md` (decisiones pendientes + pasos en orden para cerrar Fz con montaje 31). Manda sobre lo de abajo.
 
 ## 🆕 00000. (2026-12-01, laptop) MONTAJE CAMBIA 37→31 cm — HACER ESTO ANTES DE CUALQUIER OTRA COSA, MANDA SOBRE TODO LO DE ABAJO
