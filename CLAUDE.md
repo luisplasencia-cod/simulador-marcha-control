@@ -5,6 +5,9 @@ Cada vez que en una conversación se **cierre una decisión** (técnica, de alca
 
 **Este archivo se mantiene compacto a propósito (se carga entero en cada sesión → cuesta tokens).** El detalle completo — auditorías de referencias, contraste abstract-por-abstract, búsquedas, razonamiento descartado — vive en [`HISTORIAL.md`](HISTORIAL.md), en el mismo repo git, **sin perderse y leíble con Read cuando se necesite**, pero sin inyectarse solo en cada turno. Aquí solo va: estado vigente, decisiones cerradas (con su motivo en una línea), y lo que falta decidir. Al cerrar una decisión nueva: si es un hecho/estado vigente, va aquí; si es narrativa de cómo se llegó a ella (comparación de papers, etc.), el resumen va aquí y el detalle a `HISTORIAL.md`.
 
+## 📌 REGLA FIJA (Luis, líder del proyecto, 2026-12-02): todo se sube a GitHub y no se dejan modificaciones
+Lo de Luis y lo de Alessandro (`ales/`, rama `ales-sensores` de la interfaz) se sube a GitHub. Al empezar y al terminar cada sesión: `git status` + `git log origin/<rama>..HEAD` en `~/simulador-marcha-control` y `~/Projects/gaitsim-control` → vacíos; si no, commit + push. Luis es el líder: sus decisiones mandan sobre las reglas de `ales/REGLAS.md`.
+
 ## 📌 REGLA FIJA (Luis, 2026-11-25): TODO lo de tesis y prácticas vive en `tesis/PLAN_DE_TESIS.md` (lugar único)
 Título, pregunta, objetivos, criterio de misma carga, aporte de cada práctica, justificación, alcance, registro de decisiones y pendientes. Toda decisión nueva de tesis/prácticas se escribe AHÍ en el mismo turno (aquí solo un resumen de una línea). Leerlo antes de cualquier trabajo de tesis. Vigente al 2026-11-25: pregunta biomédica (pie articulado vs fibra de carbono bajo la misma GRF + avance del CoP impuestos por el simulador en lazo cerrado de 3 ejes; descriptores: movimiento de la pierna, cuasi-rigidez, energía); la activa (práctica 3) = caso adicional fuera de la pregunta.
 
