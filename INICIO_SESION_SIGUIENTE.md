@@ -2,6 +2,15 @@
 
 Si eres Claude y Luis dijo «continuar»: lee ESTE bloque primero; lo de más abajo (desde «HISTORIA») es de la mañana y queda solo como referencia. **Reglas de Luis: todo se documenta (Objetivo → Metodología → Resultado → Limitaciones → Fuentes), sin suponer ni inventar; horas con `date`; respuestas cortas, un tema por intercambio.**
 
+## 🆕🆕🆕🆕 (2026-12-03, laptop, sin RPi) AL DECIR «CONTINUAR», SEA EN RPi O EN LAPTOP: HACER `git pull` EN LOS **DOS** REPOS, SIEMPRE, SIN QUE LUIS TENGA QUE PEDIRLO POR SEPARADO
+Son dos repos de GitHub distintos y un `git pull` en uno NO trae los cambios del otro:
+1. `~/simulador-marcha-control` (RPi) / `C:\Control` (laptop) — repo `simulador-marcha-control`.
+2. `~/Projects/gaitsim-control` (RPi) / `C:\GAITSIM` (laptop) — repo `GAITSIM`, la interfaz real (la app que corre en pantalla). **No hace falta que Luis diga "abre GAITSIM"**: este paso se hace siempre, solo.
+
+Hoy (2026-12-03, laptop, modo simulado `tests/dev_interfaz_simulada.py`, SIN hardware real) se revisó y corrigió el chequeo de Fz (`FzCheckDialog`) con Luis — todo subido a GitHub `GAITSIM` commit `9c1ca1a` (resumen completo en `CLAUDE.md` de este repo, entrada fechada 2026-12-03). **Nada de esto se probó en hardware real todavía** — al llegar a la RPi, correr `tests/manual_test_post_home_flow.py` y `tests/manual_test_b6_fz_screen.py` (deben dar `TODO OK`) antes de usarlo con el simulador físico.
+
+**Pendiente explícito marcado por Luis para retomar PRIMERO, antes de seguir con cualquier otra cosa de esta lista:** dijo "has entendido mal el 1 cm arriba y atrás" sobre cómo expliqué el punto de partida (`START_ABOVE_TARA_MM`/`START_BACK_X_CM`, `src/controllers/system_state.py` ~línea 888 de GAITSIM) y su relación con la trayectoria real de la marcha — cortamos la conversación sin aclarar cuál es el error exacto. Después de eso: terminar de bloquear Kp/v máx./puerto ADC como de solo lectura en "Control de Fz" (el tope de fuerza ya quedó bloqueado hoy; v máx. necesita que Luis confirme una fórmula a partir de la escala, no inventar una).
+
 ## 🆕🆕🆕 (2026-12-02, RPi, cierre ≈15:40) EMPEZAR POR: `reportes/2026-12-02_sesion_rpi_seguridad_fz.md` — Fz NO cerrado (0 pisadas). Incidente: la búsqueda de contacto bajó 328 mm sin detectar Fz (AMTI saturado, probable) y levantó la estructura. Ya hay prueba de vida de Fz, ventana de chequeo, tope 200 mm y reglas de seguridad (interfaz `main` `4cba184`, solo simulación). Pasos: comprobar AMTI con NetForce + `herramientas/visor_fz_uart.py` → HOME sin prótesis → medir hueco en X 20 cm → preparar → protocolo 12-01 desde el paso 5. Manda sobre lo de abajo.
 
 ## 🆕🆕 (2026-12-01, RPi, cierre) EMPEZAR POR: `reportes/2026-12-01_cierre_sesion_rpi.md` (decisiones pendientes + pasos en orden para cerrar Fz con montaje 31). Manda sobre lo de abajo.
