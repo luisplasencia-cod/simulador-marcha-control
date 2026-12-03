@@ -1,0 +1,51 @@
+# T-ToF6 intento 1 (laptop: tof_trayectoria_20261203). Horas = reloj de la Pi. INTERRUMPIDO.
+# Validos: referencia (17:58:43.1-17:58:53.1), X +25 mm (quieto 17:58:53.7-17:59:03.7), X +50 mm (quieto desde 17:59:04.4; 'llego' 17:59:05.3).
+# 17:59:10 se conecto un teclado USB a la Pi (usb 3-2) -> 17:59:21 'xhci: Timeout while waiting for configure endpoint command': ~11 s sin respuesta del ESP32 de motores (sin desconexion).
+# El script aborto (GET_POSITION vacio), MANUAL_STOP y X volvio a 16556 (inicio). Y no se movio. X +50 quieto solo ~5 s fiables.
+# Pasos/mm: X=40 (interfaz, no medido), Y=80 (medido). Vel MANUAL X 40 mm/s, Y 20 mm/s.
+
+Pasos/mm: X=40 (no medido), Y=80 (medido). Vel MANUAL: X 40 mm/s, Y 20 mm/s
+Primero quieto 10 s en la posicion inicial (referencia 0).
+  escalon X ->  +25.0 mm (+1000 pasos abs.)  quieto 10 s
+  escalon X ->  +50.0 mm (+2000 pasos abs.)  quieto 10 s
+  escalon X ->  +75.0 mm (+3000 pasos abs.)  quieto 10 s
+  escalon X -> +100.0 mm (+4000 pasos abs.)  quieto 10 s
+  escalon X ->  +50.0 mm (+2000 pasos abs.)  quieto 10 s
+  escalon X ->   +0.0 mm (+0 pasos abs.)  quieto 10 s
+  escalon Y ->  +10.0 mm (+800 pasos abs.)  quieto 10 s
+  escalon Y ->  +20.0 mm (+1600 pasos abs.)  quieto 10 s
+  escalon Y ->  +30.0 mm (+2400 pasos abs.)  quieto 10 s
+  escalon Y ->   +0.0 mm (+0 pasos abs.)  quieto 10 s
+  vaiven  X -> +100.0 mm (+4000 pasos abs.)  quieto 0 s
+  vaiven  X ->   +0.0 mm (+0 pasos abs.)  quieto 0 s
+  vaiven  X -> +100.0 mm (+4000 pasos abs.)  quieto 0 s
+  vaiven  X ->   +0.0 mm (+0 pasos abs.)  quieto 0 s
+Contador inicial: X=16556 Y=26834 K=206
+
+>>> SE VA A MOVER X/Y en 5 s. Manos fuera.
+QUIETO REFERENCIA (X=0, Y=0)  17:58:43.098; 10 s
+
+== 1: escalon X -> +25.0 mm
+1: X = +25.0 mm — QUIETO, MIDE AHORA (17:58:53.748; 10 s)
+1: FIN, se va a mover en 3 s
+
+== 2: escalon X -> +50.0 mm
+2: X = +50.0 mm — QUIETO, MIDE AHORA (17:59:04.399; 10 s)
+2: FIN, se va a mover en 3 s
+
+== 3: escalon X -> +75.0 mm
+
+!! INTERRUMPIDO: RuntimeError("GET_POSITION invalido: ''")
+MANUAL_STOP: POSITION:18556:26834:206
+
+Contador final: [16556, 26834, 206] (inicial [16556, 26834, 206]). Tramos: /home/simgaitlibra/simulador-marcha-control/ales/datos/tof_trayectoria_K_20261203_tof_trayectoria_tramos.csv
+Posicion: /home/simgaitlibra/simulador-marcha-control/ales/datos/tof_trayectoria_K_20261203_tof_trayectoria_posicion.csv
+
+## dmesg
+[Thu Dec  3 17:59:10 2026] usb 3-2: new low-speed USB device number 3 using xhci-hcd
+[Thu Dec  3 17:59:11 2026] usb 3-2: New USB device found, idVendor=04b3, idProduct=3025, bcdDevice= 1.02
+[Thu Dec  3 17:59:11 2026] usb 3-2: New USB device strings: Mfr=1, Product=2, SerialNumber=0
+[Thu Dec  3 17:59:11 2026] usb 3-2: Product: USB NetVista Full Width Keyboard
+[Thu Dec  3 17:59:11 2026] usb 3-2: Manufacturer: CHICONY
+[Thu Dec  3 17:59:21 2026] xhci-hcd xhci-hcd.1: Timeout while waiting for configure endpoint command
+[Thu Dec  3 17:59:21 2026] usb 3-2: can't set config #1, error -62

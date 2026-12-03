@@ -1,0 +1,5 @@
+# T-ToF6. Horas = reloj de la Pi. pasos_mm X=40.0 (no medido) Y=80.0 (medido). vel MANUAL X=1600.0 Y=1600.0 pasos/s. contador inicial [16556, 26834, 206], final [16556, 26834, 206]. simulado=False
+tipo,eje,destino_mm,pasos_mov,hora_cmd,hora_llegada,hora_ini_quieto,hora_fin_quieto
+referencia,-,0.0,0,,,17:58:43.098,17:58:53.098
+escalon,X,25.0,1000,17:58:53.109,17:58:53.748,17:58:53.748,17:59:03.748
+escalon,X,50.0,1000,17:59:03.760,17:59:04.399,17:59:04.399,17:59:14.400
