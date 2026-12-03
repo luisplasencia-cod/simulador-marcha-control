@@ -1,6 +1,6 @@
 # T-ToF6 intento 2 (laptop: tof_trayectoria_20261203_r2 o el nombre que use Ales). Horas = reloj de la Pi. COMPLETO, sin cortes USB.
 # Pasos/mm: X=40 (interfaz, NO medido), Y=80 (medido). Vel MANUAL X 40 mm/s, Y 20 mm/s. Y solo subio desde su inicio. K quieto.
-# Huincha: pendiente de Ales/Luis.
+# Resultado (Ales, laptop; mediana, correccion P-43/P-44, desde la referencia): X ord 25/50/75/100/50/0 -> ToF1 24.7/50.5/73.3/99.0/49.5/0.0 mm; Y ord 10/20/30/0 -> ToF2 10.8/20.7/30.5/0.0 mm; eje cruzado <=1 mm; vaiven X 0-100 -> ToF1 99.0 mm. Sin huincha.
 
 # T-ToF6. Horas = reloj de la Pi. pasos_mm X=40.0 (no medido) Y=80.0 (medido). vel MANUAL X=1600.0 Y=1600.0 pasos/s. contador inicial [16556, 26834, 206], final [16556, 26834, 206]. simulado=False
 tipo,eje,destino_mm,pasos_mov,hora_cmd,hora_llegada,hora_ini_quieto,hora_fin_quieto
