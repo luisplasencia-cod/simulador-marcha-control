@@ -1,5 +1,6 @@
 # Prueba IMU (grabado en la laptop desde 17:10:20 hora LAPTOP) vs angulo K ordenado por la Pi - 2026-12-03
 # Todas las horas de este archivo son del RELOJ DE LA PI (no sincronizado con la laptop): emparejar los tramos quietos EN ORDEN.
+# NOTA (Ales, analisis en laptop): valida SOLO hasta el tramo 4; a las 17:14:48 (hora laptop) el IMU se movio en su montaje (pitch 178.5->175.1). Tramos 5-8 descartados, no borrados. Repetida como prueba 2 (_r2).
 # Angulo inicial: -5.0 deg medido con inclinometro sobre la plataforma (IMU -5.06 en ese momento).
 
 ## 1) Giro chico para el signo de K (+167 pasos = 1.5 deg)
