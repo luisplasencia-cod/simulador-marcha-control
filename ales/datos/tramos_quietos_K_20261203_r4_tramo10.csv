@@ -1,0 +1,5 @@
+# MODO SIN IMU. angulo_inicial_declarado=0.0 signo_k=-1 pasos_por_grado=111.1111 eje=K(2) t_asentar=3.0s t_quieto_por_tramo=[10.0, 40.0, 0.0] simulado=False (horas = reloj de la Pi)
+tramo,angulo_ordenado_deg,pasos_netos_desde_inicio,hora_fin_mov,hora_ini_quieto,hora_fin_quieto
+1,5.0,-556,17:51:18.890,17:51:21.890,17:51:31.890
+2,10.0,-1111,17:51:32.373,17:51:35.373,17:52:15.373
+3,0.0,0,17:52:16.334,17:52:19.335,17:52:19.335

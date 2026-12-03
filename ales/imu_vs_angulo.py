@@ -56,11 +56,14 @@ ap.add_argument("--signo_k", type=int, choices=(1, -1), required=True,
                 help="+1 si paso + = angulo + (medido); -1 si paso + = angulo -. Medirlo con un giro chico, no suponerlo")
 ap.add_argument("--sin_imu", action="store_true", help="no lee el IMU: mueve, espera y se queda quieto; guarda horas")
 ap.add_argument("--t_asentar", type=float, default=3.0, help="[--sin_imu] espera tras llegar, antes del tramo quieto [s]")
+ap.add_argument("--t_quieto_por_tramo", default="", help="[--sin_imu] lista de s quietos por tramo (p. ej. 10,40,0); si no, --t_quieto en todos")
 ap.add_argument("--sufijo", default="", help="[--sin_imu] sufijo del CSV (p. ej. r3) en vez de la hora")
 ap.add_argument("--t_quieto", type=float, default=15.0, help="[--sin_imu] duracion del tramo quieto [s]")
 a = ap.parse_args()
 
 angs = [float(x) for x in a.angulos.split(",")]
+tq = [float(x) for x in a.t_quieto_por_tramo.split(",")] if a.t_quieto_por_tramo else [a.t_quieto] * len(angs)
+if len(tq) != len(angs): sys.exit("ABORTADO: --t_quieto_por_tramo debe tener tantos valores como --angulos")
 # ---------- comprobaciones del plan (antes de abrir nada) ----------
 errores = []
 for i, g in enumerate(angs):
@@ -212,17 +215,18 @@ try:
     if a.sin_imu:
         with open(ruta, "w", newline="") as f:
             f.write(f"# MODO SIN IMU. angulo_inicial_declarado={a.angulo_inicial} signo_k={a.signo_k} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
-                    f"t_asentar={a.t_asentar}s t_quieto={a.t_quieto}s simulado={a.simulado} (horas = reloj de la Pi)\n")
+                    f"t_asentar={a.t_asentar}s t_quieto_por_tramo={tq} simulado={a.simulado} (horas = reloj de la Pi)\n")
             w = csv.writer(f); w.writerow(["tramo", "angulo_ordenado_deg", "pasos_netos_desde_inicio", "hora_fin_mov", "hora_ini_quieto", "hora_fin_quieto"])
             print(f"\n>>> SE VA A MOVER en 5 s (tramo 1). Manos fuera de la plataforma.", flush=True); time.sleep(5)
             for i, (g, d) in enumerate(plan, 1):
                 print(f"\n== tramo {i}: moviendo a {g:+.1f} deg ({d:+d} pasos)…", flush=True)
                 mover(d); h_mov = hora()
                 time.sleep(a.t_asentar); h_ini = hora()
-                print(f"TRAMO {i}: {g:+.1f} deg — QUIETO, MIDE AHORA  ({h_ini}; {a.t_quieto:.0f} s quieto)", flush=True)
-                time.sleep(max(0.0, a.t_quieto - 3))
+                t_q = tq[i - 1]
+                print(f"TRAMO {i}: {g:+.1f} deg — QUIETO, MIDE AHORA  ({h_ini}; {t_q:.0f} s quieto)", flush=True)
+                time.sleep(max(0.0, t_q - 3))
                 print(f"TRAMO {i}: FIN, se va a mover en 3 s" if i < len(plan) else f"TRAMO {i}: FIN (ultimo tramo)", flush=True)
-                time.sleep(min(3.0, a.t_quieto)); h_fin = hora()
+                time.sleep(min(3.0, t_q)); h_fin = hora()
                 w.writerow([i, g, pasos_hechos, h_mov, h_ini, h_fin]); f.flush()
                 print(f"   fin del tramo quieto {h_fin}")
         filas = []

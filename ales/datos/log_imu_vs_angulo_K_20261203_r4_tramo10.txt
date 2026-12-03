@@ -1,0 +1,35 @@
+# PRUEBA 4 - repeticion del punto +10 deg (IMU laptop: imu_vs_angulo_20261203_r4_tramo10) - 2026-12-03
+# Horas = RELOJ DE LA PI. Desde 0 ordenado, signo_k=-1: +5 (10 s quieto) -> +10 (40 s quieto) -> 0. Llega a +10 desde abajo, como en la secuencia.
+# Inclinometro en +10: pendiente de Ales.
+
+# MODO SIN IMU. angulo_inicial_declarado=0.0 signo_k=-1 pasos_por_grado=111.1111 eje=K(2) t_asentar=3.0s t_quieto_por_tramo=[10.0, 40.0, 0.0] simulado=False (horas = reloj de la Pi)
+tramo,angulo_ordenado_deg,pasos_netos_desde_inicio,hora_fin_mov,hora_ini_quieto,hora_fin_quieto
+1,5.0,-556,17:51:18.890,17:51:21.890,17:51:31.890
+2,10.0,-1111,17:51:32.373,17:51:35.373,17:52:15.373
+3,0.0,0,17:52:16.334,17:52:19.335,17:52:19.335
+
+## Salida completa
+Angulo inicial declarado: +0.00 deg   limite +-20.0 deg   salto max 15.0 deg
+  ->   +5.0 deg : MANUAL:2:-556 pasos (+5.00 deg)
+  ->  +10.0 deg : MANUAL:2:-555 pasos (+5.00 deg)
+  ->   +0.0 deg : MANUAL:2:+1111 pasos (-10.00 deg)
+Modo --sin_imu: no se abre el puerto del IMU.
+
+>>> SE VA A MOVER en 5 s (tramo 1). Manos fuera de la plataforma.
+
+== tramo 1: moviendo a +5.0 deg (-556 pasos)…
+TRAMO 1: +5.0 deg — QUIETO, MIDE AHORA  (17:51:21.890; 10 s quieto)
+TRAMO 1: FIN, se va a mover en 3 s
+   fin del tramo quieto 17:51:31.890
+
+== tramo 2: moviendo a +10.0 deg (-555 pasos)…
+TRAMO 2: +10.0 deg — QUIETO, MIDE AHORA  (17:51:35.373; 40 s quieto)
+TRAMO 2: FIN, se va a mover en 3 s
+   fin del tramo quieto 17:52:15.373
+
+== tramo 3: moviendo a +0.0 deg (+1111 pasos)…
+TRAMO 3: +0.0 deg — QUIETO, MIDE AHORA  (17:52:19.335; 0 s quieto)
+TRAMO 3: FIN (ultimo tramo)
+   fin del tramo quieto 17:52:19.335
+
+Pasos netos de K desde el inicio: +0 (+0.00 deg). CSV: /home/simgaitlibra/simulador-marcha-control/ales/datos/tramos_quietos_K_20261203_r4_tramo10.csv
