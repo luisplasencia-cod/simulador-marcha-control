@@ -36,6 +36,7 @@ ap.add_argument("--n", type=int, default=1, help="repeticiones del apoyo")
 ap.add_argument("--pausa", type=float, default=5.0, help="s quieto en la partida antes de cada apoyo")
 ap.add_argument("--puerto", default="/dev/esp32_motores")
 ap.add_argument("--pos_actual", default="", help="solo plan: contadores X:Y:K a suponer (si no, el ultimo del log)")
+ap.add_argument("--cuenta", type=int, default=0, help="cuenta regresiva visible antes de mover [s] (p. ej. 10 para grabar video)")
 ap.add_argument("--home", default="", help="xmax:ymax:amin:amax del READY del HOME de hoy (si ya no esta en gaitsim.log)")
 ap.add_argument("--ejecutar", action="store_true")
 a = ap.parse_args()
@@ -130,7 +131,13 @@ def correr(pts, timed, nombre, t_max):
 
 
 try:
-    print("\n>>> SE VA A MOVER (X y angulo) en 5 s. Manos fuera.", flush=True); time.sleep(5)
+    if a.cuenta > 0:
+        print("\n>>> SE VA A MOVER (X y angulo). Manos fuera.", flush=True)
+        for k in range(a.cuenta, 0, -1):
+            print(f"    ARRANCA EN {k}…", flush=True); time.sleep(1)
+        print(f"    ARRANCA ({hora()})", flush=True)
+    else:
+        print("\n>>> SE VA A MOVER (X y angulo) en 5 s. Manos fuera.", flush=True); time.sleep(5)
     if ida: correr(ida, False, "ir a la partida", 120)
     for i in range(1, a.n + 1):
         print(f"\nQUIETO en la partida {a.pausa:.0f} s…", flush=True); time.sleep(a.pausa)

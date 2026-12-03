@@ -1,0 +1,4 @@
+# marcha en el aire. Horas = reloj de la Pi. csv=Control_apoyo_talla174_montaje31.csv escala=30.0 partida=(20.0,33.02,11.592) Y fija. contadores iniciales 8000.0:26414.0:1288.0
+tramo,hora_run,hora_finished
+APOYO 1,18:27:08.616,18:27:27.854
+volver a la partida 1,18:27:27.889,18:27:36.016
