@@ -18,6 +18,13 @@ Nunca manda HOME. Abrir el puerto de motores REINICIA ese ESP32 (pierde el HOME 
   python ales/imu_vs_angulo.py --angulo_inicial 0                       # plan, no mueve
   python ales/imu_vs_angulo.py --angulo_inicial 0 --simulado             # prueba sin hardware
   python ales/imu_vs_angulo.py --angulo_inicial 0 --ejecutar             # MUEVE (con OK de Luis)
+
+Modo --sin_imu (IMU grabado aparte en la laptop a bateria, sin lazo de tierra): la Pi NO abre el puerto del IMU;
+en cada angulo mueve, espera --t_asentar s y se queda QUIETA --t_quieto s, guardando la hora de inicio y fin de
+cada tramo quieto. Despues se emparejan EN ORDEN los tramos quietos del registro de la laptop con los de este CSV
+(no hace falta sincronizar relojes; la secuencia por defecto alterna angulos distintos, asi se reconocen).
+  python ales/imu_vs_angulo.py --angulo_inicial <medido> --sin_imu --simulado
+  python ales/imu_vs_angulo.py --angulo_inicial <medido> --sin_imu --ejecutar   # MUEVE (con OK de Luis)
 """
 import argparse, csv, os, random, statistics as st, sys, threading, time
 from collections import deque
@@ -45,6 +52,9 @@ ap.add_argument("--puerto_motores", default=P_MOTORES)
 ap.add_argument("--puerto_imu", default=P_IMU)
 ap.add_argument("--ejecutar", action="store_true")
 ap.add_argument("--simulado", action="store_true")
+ap.add_argument("--sin_imu", action="store_true", help="no lee el IMU: mueve, espera y se queda quieto; guarda horas")
+ap.add_argument("--t_asentar", type=float, default=3.0, help="[--sin_imu] espera tras llegar, antes del tramo quieto [s]")
+ap.add_argument("--t_quieto", type=float, default=15.0, help="[--sin_imu] duracion del tramo quieto [s]")
 a = ap.parse_args()
 
 angs = [float(x) for x in a.angulos.split(",")]
@@ -139,19 +149,22 @@ if a.simulado:
     a.t_estable_max = min(a.t_estable_max, 15)
 else:
     import serial
-    for dev in (a.puerto_motores, a.puerto_imu):
+    for dev in ((a.puerto_motores,) if a.sin_imu else (a.puerto_motores, a.puerto_imu)):
         pid = puerto_ocupado(dev)
         if pid:
             sys.exit(f"ABORTADO: {dev} lo tiene abierto el proceso {pid} (¿interfaz GAITSIM / app de sensores?). Cerrarlo antes.")
-    if os.path.realpath(a.puerto_motores) == os.path.realpath(a.puerto_imu):
+    if not a.sin_imu and os.path.realpath(a.puerto_motores) == os.path.realpath(a.puerto_imu):
         sys.exit("ABORTADO: puerto de motores = puerto del IMU")
-    s_imu = serial.Serial(a.puerto_imu, 115200, timeout=0.2); s_imu.dtr = False; s_imu.rts = False
-    threading.Thread(target=imu.leer_serial, args=(s_imu,), daemon=True).start()
-    print("Esperando IMU (ok=1)…")
-    t0 = time.monotonic()
-    while time.monotonic() - t0 < 10 and len(imu.ventana(2)) < 10: time.sleep(0.2)
-    if len(imu.ventana(2)) < 10:
-        imu.vivo = False; sys.exit("ABORTADO: el IMU no manda lineas I con ok=1 (¿BNO055 SIGUE_FALLANDO?). No se movio nada.")
+    if a.sin_imu:
+        print("Modo --sin_imu: no se abre el puerto del IMU.")
+    else:
+        s_imu = serial.Serial(a.puerto_imu, 115200, timeout=0.2); s_imu.dtr = False; s_imu.rts = False
+        threading.Thread(target=imu.leer_serial, args=(s_imu,), daemon=True).start()
+        print("Esperando IMU (ok=1)…")
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < 10 and len(imu.ventana(2)) < 10: time.sleep(0.2)
+        if len(imu.ventana(2)) < 10:
+            imu.vivo = False; sys.exit("ABORTADO: el IMU no manda lineas I con ok=1 (¿BNO055 SIGUE_FALLANDO?). No se movio nada.")
     mot = serial.Serial(a.puerto_motores, 115200, timeout=2.0)
     time.sleep(3.0); mot.reset_input_buffer()      # el ESP32 se reinicia al abrir el puerto
 
@@ -182,10 +195,31 @@ def esperar_estable():
 
 
 Path(__file__).with_name("datos").mkdir(exist_ok=True)
-ruta = Path(__file__).with_name("datos") / f"imu_vs_angulo_{datetime.now():%Y%m%d_%H%M%S}{'_SIM' if a.simulado else ''}.csv"
+ruta = Path(__file__).with_name("datos") / (f"{'tramos_quietos_K' if a.sin_imu else 'imu_vs_angulo'}_"
+                                           f"{datetime.now():%Y%m%d_%H%M%S}{'_SIM' if a.simulado else ''}.csv")
 filas = []
+
+
+def hora(): return datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+
 try:
-    with open(ruta, "w", newline="") as f:
+    if a.sin_imu:
+        with open(ruta, "w", newline="") as f:
+            f.write(f"# MODO SIN IMU. angulo_inicial_declarado={a.angulo_inicial} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
+                    f"t_asentar={a.t_asentar}s t_quieto={a.t_quieto}s simulado={a.simulado} (horas = reloj de la Pi)\n")
+            w = csv.writer(f); w.writerow(["tramo", "angulo_ordenado_deg", "pasos_netos_desde_inicio", "hora_fin_mov", "hora_ini_quieto", "hora_fin_quieto"])
+            for i, (g, d) in enumerate(plan, 1):
+                print(f"\n== tramo {i}: {g:+.1f} deg ({d:+d} pasos)", flush=True)
+                mover(d); h_mov = hora()
+                time.sleep(a.t_asentar); h_ini = hora()
+                print(f"   QUIETO {a.t_quieto:.0f} s desde {h_ini}…", flush=True)
+                time.sleep(a.t_quieto); h_fin = hora()
+                w.writerow([i, g, pasos_hechos, h_mov, h_ini, h_fin]); f.flush()
+                print(f"   fin del tramo quieto {h_fin}")
+        filas = []
+    else:
+     with open(ruta, "w", newline="") as f:
         f.write(f"# angulo_inicial_declarado={a.angulo_inicial} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
                 f"banda=+-{a.banda} t_estable={a.t_estable}s t_promedio={a.t_promedio}s simulado={a.simulado}\n")
         w = csv.writer(f); w.writerow(["hora", "angulo_ordenado_deg", "roll_medio_deg", "roll_sd_deg", "n_muestras", "estable", "t_asentar_s"])
