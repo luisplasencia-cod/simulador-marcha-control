@@ -1,6 +1,6 @@
 # PRUEBA 4 - repeticion del punto +10 deg (IMU laptop: imu_vs_angulo_20261203_r4_tramo10) - 2026-12-03
 # Horas = RELOJ DE LA PI. Desde 0 ordenado, signo_k=-1: +5 (10 s quieto) -> +10 (40 s quieto) -> 0. Llega a +10 desde abajo, como en la secuencia.
-# Inclinometro en +10: pendiente de Ales.
+# Inclinometro (Ales): +5 -> 5.1, +10 -> 10.2, 0 -> 0.5
 
 # MODO SIN IMU. angulo_inicial_declarado=0.0 signo_k=-1 pasos_por_grado=111.1111 eje=K(2) t_asentar=3.0s t_quieto_por_tramo=[10.0, 40.0, 0.0] simulado=False (horas = reloj de la Pi)
 tramo,angulo_ordenado_deg,pasos_netos_desde_inicio,hora_fin_mov,hora_ini_quieto,hora_fin_quieto

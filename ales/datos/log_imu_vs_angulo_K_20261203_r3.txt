@@ -1,6 +1,6 @@
 # PRUEBA 3 - IMU (laptop: imu_vs_angulo_20261203_r3) vs angulo K ordenado por la Pi, con inclinometro por tramo - 2026-12-03
 # Horas = RELOJ DE LA PI: emparejar los tramos quietos EN ORDEN. Angulo inicial 0 (inclinometro, dato de Ales). signo_k=-1. 40 s quietos (3 s de asentamiento antes).
-# Lecturas del inclinometro recibidas por chat: tramo 2 (+5 ordenado) = 5.4 (se asume que el '5.4' enviado durante la prueba es del tramo 2: CONFIRMAR). Resto: pendiente.
+# Inclinometro por tramo (Ales): 1: 0.1, 2: 5.4, 3: 8 (DESCARTADO), 4: 0.6, 5: -4.3, 6: -9.3, 7: -14.5, 8: 0.3
 # DESCARTADO (Ales): el tramo 3 (+10 deg) de esta prueba, lectura de inclinometro dudosa. Repetido en la prueba 4 (_r4_tramo10). No se borra.
 
 # MODO SIN IMU. angulo_inicial_declarado=0.0 signo_k=-1 pasos_por_grado=111.1111 eje=K(2) t_asentar=3.0s t_quieto=40.0s simulado=False (horas = reloj de la Pi)
