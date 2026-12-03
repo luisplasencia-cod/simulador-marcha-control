@@ -1,0 +1,67 @@
+# PRUEBA 2 - IMU (laptop: imu_vs_angulo_20261203_r2, COM7) vs angulo K ordenado por la Pi - 2026-12-03
+# Horas = RELOJ DE LA PI (no sincronizado con la laptop): emparejar los tramos quietos EN ORDEN. IMU refijado tras la prueba 1.
+
+## 0) Giro de comprobacion -556 pasos (+5 deg con signo_k=-1)
+envio 17:32:06.562 <MANUAL:2:-556>
+ack: 'OK'
+pos: 'POSITION:16556:26834:-383'
+fin 17:32:08.079
+Resultado (Ales): inclinometro +0.8 -> +5.3 (+4.5), IMU -1.06 -> +3.81 (+4.87). Signo confirmado.
+
+## 1) Secuencia: --angulo_inicial 5.3 (inclinometro) --signo_k -1 --sin_imu --t_quieto 25 --ejecutar, lanzada 17:33:16 hora Pi
+# MODO SIN IMU. angulo_inicial_declarado=5.3 signo_k=-1 pasos_por_grado=111.1111 eje=K(2) t_asentar=3.0s t_quieto=25.0s simulado=False (horas = reloj de la Pi)
+tramo,angulo_ordenado_deg,pasos_netos_desde_inicio,hora_fin_mov,hora_ini_quieto,hora_fin_quieto
+1,0.0,589,17:33:20.376,17:33:23.376,17:33:48.376
+2,5.0,33,17:33:48.855,17:33:51.855,17:34:16.855
+3,10.0,-522,17:34:17.331,17:34:20.332,17:34:45.332
+4,0.0,589,17:34:46.288,17:34:49.288,17:35:14.288
+5,-5.0,1144,17:35:14.767,17:35:17.767,17:35:42.767
+6,-10.0,1700,17:35:43.245,17:35:46.245,17:36:11.245
+7,-15.0,2256,17:36:11.722,17:36:14.722,17:36:39.722
+8,0.0,589,17:36:41.158,17:36:44.158,17:37:09.158
+
+## Salida completa
+Angulo inicial declarado: +5.30 deg   limite +-20.0 deg   salto max 15.0 deg
+  ->   +0.0 deg : MANUAL:2:+589 pasos (-5.30 deg)
+  ->   +5.0 deg : MANUAL:2:-556 pasos (+5.00 deg)
+  ->  +10.0 deg : MANUAL:2:-555 pasos (+5.00 deg)
+  ->   +0.0 deg : MANUAL:2:+1111 pasos (-10.00 deg)
+  ->   -5.0 deg : MANUAL:2:+555 pasos (-5.00 deg)
+  ->  -10.0 deg : MANUAL:2:+556 pasos (-5.00 deg)
+  ->  -15.0 deg : MANUAL:2:+556 pasos (-5.00 deg)
+  ->   +0.0 deg : MANUAL:2:-1667 pasos (+15.00 deg)
+Modo --sin_imu: no se abre el puerto del IMU.
+
+== tramo 1: +0.0 deg (+589 pasos)
+   QUIETO 25 s desde 17:33:23.376…
+   fin del tramo quieto 17:33:48.376
+
+== tramo 2: +5.0 deg (-556 pasos)
+   QUIETO 25 s desde 17:33:51.855…
+   fin del tramo quieto 17:34:16.855
+
+== tramo 3: +10.0 deg (-555 pasos)
+   QUIETO 25 s desde 17:34:20.332…
+   fin del tramo quieto 17:34:45.332
+
+== tramo 4: +0.0 deg (+1111 pasos)
+   QUIETO 25 s desde 17:34:49.288…
+   fin del tramo quieto 17:35:14.288
+
+== tramo 5: -5.0 deg (+555 pasos)
+   QUIETO 25 s desde 17:35:17.767…
+   fin del tramo quieto 17:35:42.767
+
+== tramo 6: -10.0 deg (+556 pasos)
+   QUIETO 25 s desde 17:35:46.245…
+   fin del tramo quieto 17:36:11.245
+
+== tramo 7: -15.0 deg (+556 pasos)
+   QUIETO 25 s desde 17:36:14.722…
+   fin del tramo quieto 17:36:39.722
+
+== tramo 8: +0.0 deg (-1667 pasos)
+   QUIETO 25 s desde 17:36:44.158…
+   fin del tramo quieto 17:37:09.158
+
+Pasos netos de K desde el inicio: +589 (-5.30 deg). CSV: /home/simgaitlibra/simulador-marcha-control/ales/datos/tramos_quietos_K_20261203_173319.csv
