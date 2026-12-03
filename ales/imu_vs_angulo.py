@@ -16,15 +16,15 @@ supera --max_salto, o si el IMU no manda ok=1 antes de mover. Ctrl-C: MANUAL_STO
 Nunca manda HOME. Abrir el puerto de motores REINICIA ese ESP32 (pierde el HOME de la interfaz).
 
   python ales/imu_vs_angulo.py --angulo_inicial 0                       # plan, no mueve
-  python ales/imu_vs_angulo.py --angulo_inicial 0 --simulado             # prueba sin hardware
-  python ales/imu_vs_angulo.py --angulo_inicial 0 --ejecutar             # MUEVE (con OK de Luis)
+  python ales/imu_vs_angulo.py --angulo_inicial 0 --signo_k 1 --simulado             # prueba sin hardware
+  python ales/imu_vs_angulo.py --angulo_inicial 0 --signo_k 1 --ejecutar             # MUEVE (con OK de Luis)
 
 Modo --sin_imu (IMU grabado aparte en la laptop a bateria, sin lazo de tierra): la Pi NO abre el puerto del IMU;
 en cada angulo mueve, espera --t_asentar s y se queda QUIETA --t_quieto s, guardando la hora de inicio y fin de
 cada tramo quieto. Despues se emparejan EN ORDEN los tramos quietos del registro de la laptop con los de este CSV
 (no hace falta sincronizar relojes; la secuencia por defecto alterna angulos distintos, asi se reconocen).
-  python ales/imu_vs_angulo.py --angulo_inicial <medido> --sin_imu --simulado
-  python ales/imu_vs_angulo.py --angulo_inicial <medido> --sin_imu --ejecutar   # MUEVE (con OK de Luis)
+  python ales/imu_vs_angulo.py --angulo_inicial <medido> --signo_k <medido> --sin_imu --simulado
+  python ales/imu_vs_angulo.py --angulo_inicial <medido> --signo_k <medido> --sin_imu --ejecutar   # MUEVE (con OK de Luis)
 """
 import argparse, csv, os, random, statistics as st, sys, threading, time
 from collections import deque
@@ -52,6 +52,8 @@ ap.add_argument("--puerto_motores", default=P_MOTORES)
 ap.add_argument("--puerto_imu", default=P_IMU)
 ap.add_argument("--ejecutar", action="store_true")
 ap.add_argument("--simulado", action="store_true")
+ap.add_argument("--signo_k", type=int, choices=(1, -1), required=True,
+                help="+1 si paso + = angulo + (medido); -1 si paso + = angulo -. Medirlo con un giro chico, no suponerlo")
 ap.add_argument("--sin_imu", action="store_true", help="no lee el IMU: mueve, espera y se queda quieto; guarda horas")
 ap.add_argument("--t_asentar", type=float, default=3.0, help="[--sin_imu] espera tras llegar, antes del tramo quieto [s]")
 ap.add_argument("--t_quieto", type=float, default=15.0, help="[--sin_imu] duracion del tramo quieto [s]")
@@ -69,10 +71,10 @@ for i, g in enumerate(angs):
 print(f"Angulo inicial declarado: {a.angulo_inicial:+.2f} deg   limite +-{a.limite} deg   salto max {a.max_salto} deg")
 pasos_acum, plan = 0, []
 for g in angs:
-    objetivo = round((g - a.angulo_inicial) * PASOS_DEG)
+    objetivo = a.signo_k * round((g - a.angulo_inicial) * PASOS_DEG)
     plan.append((g, objetivo - pasos_acum)); pasos_acum = objetivo
 for g, d in plan:
-    print(f"  -> {g:+6.1f} deg : MANUAL:{EJE_K}:{d:+d} pasos ({d/PASOS_DEG:+.2f} deg)")
+    print(f"  -> {g:+6.1f} deg : MANUAL:{EJE_K}:{d:+d} pasos ({a.signo_k*d/PASOS_DEG:+.2f} deg)")
 if errores:
     sys.exit("ABORTADO (no se movio nada):\n  " + "\n  ".join(errores))
 if not (a.ejecutar or a.simulado):
@@ -135,7 +137,7 @@ class SimRig:  # plataforma + IMU falsos: roll = 0.98*angulo + 0.7 + ruido, con 
 
     def write(self, b):
         s = b.decode()
-        if s.startswith("<MANUAL:"): self.ang += int(s.strip("<>").split(":")[2]) / PASOS_DEG
+        if s.startswith("<MANUAL:"): self.ang += a.signo_k * int(s.strip("<>").split(":")[2]) / PASOS_DEG
         self._r = b"OK\n"
 
     def readline(self): return self._r
@@ -206,7 +208,7 @@ def hora(): return datetime.now().strftime("%H:%M:%S.%f")[:-3]
 try:
     if a.sin_imu:
         with open(ruta, "w", newline="") as f:
-            f.write(f"# MODO SIN IMU. angulo_inicial_declarado={a.angulo_inicial} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
+            f.write(f"# MODO SIN IMU. angulo_inicial_declarado={a.angulo_inicial} signo_k={a.signo_k} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
                     f"t_asentar={a.t_asentar}s t_quieto={a.t_quieto}s simulado={a.simulado} (horas = reloj de la Pi)\n")
             w = csv.writer(f); w.writerow(["tramo", "angulo_ordenado_deg", "pasos_netos_desde_inicio", "hora_fin_mov", "hora_ini_quieto", "hora_fin_quieto"])
             for i, (g, d) in enumerate(plan, 1):
@@ -220,7 +222,7 @@ try:
         filas = []
     else:
      with open(ruta, "w", newline="") as f:
-        f.write(f"# angulo_inicial_declarado={a.angulo_inicial} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
+        f.write(f"# angulo_inicial_declarado={a.angulo_inicial} signo_k={a.signo_k} pasos_por_grado={PASOS_DEG:.4f} eje=K(2) "
                 f"banda=+-{a.banda} t_estable={a.t_estable}s t_promedio={a.t_promedio}s simulado={a.simulado}\n")
         w = csv.writer(f); w.writerow(["hora", "angulo_ordenado_deg", "roll_medio_deg", "roll_sd_deg", "n_muestras", "estable", "t_asentar_s"])
         for g, d in plan:
@@ -247,7 +249,7 @@ finally:
     imu.vivo = False
     try: mot.close()
     except Exception: pass
-    print(f"\nPasos netos de K desde el inicio: {pasos_hechos:+d} ({pasos_hechos/PASOS_DEG:+.2f} deg). CSV: {ruta}")
+    print(f"\nPasos netos de K desde el inicio: {pasos_hechos:+d} ({a.signo_k*pasos_hechos/PASOS_DEG:+.2f} deg). CSV: {ruta}")
 
 # ---------- resumen ----------
 if filas:
