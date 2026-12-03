@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
-"""Visor en vivo de los sensores del ESP32 de Ales (UART4 de la Raspberry Pi 5).
+"""Visor en vivo de los sensores del ESP32 de Ales (por USB, firmware test_integracion_sensores 2026-12-03).
 
-Lee /dev/ttyAMA4 (115200 8N1) las lineas CSV del firmware (NO se envia nada al ESP32):
+Lee el puerto USB del ESP32 de Ales (115200 8N1) las lineas CSV del firmware (NO se envia nada al ESP32).
+Puerto por defecto = conector NEGRO de la Pi (by-path usb-0:2). OJO: en esta Pi /dev/ttyUSB0 suele ser el ESP32
+de MOTORES (conector azul usb-0:1): abrirlo lo reinicia y pierde el HOME -> el visor se niega a abrirlo.
+Al abrir el puerto el ESP32 de Ales se reinicia (normal).
   H,n,t_us,raw,force_N                                   (5 campos)
   T,n,t_us,sensor,dist_mm,status                         (6)  sensor 1|2, status 0 = valido
   I,n,t_us,dur_us,ok,roll,pitch,heading,sys,gyr,acc,mag  (12) ok 1 = valido
   S,n,t_us,cntH,cntT1,cntT2,cntI,errH,errT1,errT2,errI,loopMax_us,serialBloq (13)
   E,n,t_us,sensor,motivo,detalle                         (6)
-'#' = comentario del arranque. Tipo desconocido o n.o de campos distinto = corrupta (se cuenta).
+'#' = mensaje del firmware: se guarda en el CSV. Los de recuperacion automatica
+  '# ToF|BNO055 RECUPERANDO / RECUPERADO / SIGUE_FALLANDO ...' se cuentan con su hora y se avisan en pantalla.
+Tipo desconocido o n.o de campos distinto = corrupta (se cuenta). Lineas vacias: se ignoran y se cuentan.
+Celda: raw 8388607 / -8388608 = saturada o sin celda -> aviso y la fuerza no se grafica ni se usa para tarar.
+Tras '# BNO055 RECUPERADO' no llegan I por ~0.6 s (normal). El angulo que importa del BNO055 es el ROLL.
 
 Ventana: fuerza (N, menos el offset de tara) y roll (deg) + ToF1/ToF2 (mm) aparte, panel de
 ultimos valores, botones TARAR y GRABAR/DETENER, avisos SIN DATOS (>1 s sin H) y SIN IMU
@@ -20,7 +27,7 @@ ultimos valores, botones TARAR y GRABAR/DETENER, avisos SIN DATOS (>1 s sin H) y
 Uso (venv del repo):
   .venv/bin/python ales/visor_sensores_esp32.py                       # ventana en la pantalla de la Pi
   .venv/bin/python ales/visor_sensores_esp32.py --sin_grafica --grabar --tarar_al_inicio
-Opciones: --puerto /dev/ttyAMA4 --baud 115200 --ventana_s 20 --carpeta ales/datos --duracion_s N
+Opciones: --puerto <by-path del conector negro> --baud 115200 --ventana_s 20 --carpeta ales/datos --duracion_s N
 """
 import argparse
 import collections
@@ -36,6 +43,10 @@ CAMPOS = {"H": 5, "T": 6, "I": 12, "S": 13, "E": 6}
 TARA_S = 2.0          # duracion de la tara
 TARA_VIEJA_S = 120.0  # despues de esto el offset se muestra en rojo
 SIN_DATOS_S = 1.0     # aviso si no llegan H / I validas en este tiempo
+RAW_SATURADO = (8388607, -8388608)   # extremos del ADC de 24 bits de la celda
+AVISO_RECUP_S = 5.0   # cuanto queda visible el aviso de un RECUPERANDO/RECUPERADO
+PUERTO_ALES = "/dev/serial/by-path/platform-xhci-hcd.1-usb-0:2:1.0-port0"     # conector negro
+PUERTO_MOTORES = "/dev/serial/by-path/platform-xhci-hcd.1-usb-0:1:1.0-port0"  # conector azul: NO abrir
 
 
 def ahora_iso(t=None):
@@ -54,6 +65,11 @@ class Visor:
         self.ultimo = {}
         self.cuenta = collections.Counter()
         self.corruptas = 0
+        self.vacias = 0
+        self.celda_saturada = False
+        self.recup = collections.Counter()   # ('ToF'|'BNO055', 'RECUPERANDO'|'RECUPERADO'|'SIGUE_FALLANDO') -> n
+        self.recup_eventos = []              # (hora_iso, t_mono, linea)
+        self.falla_activa = {}               # 'ToF'|'BNO055' -> True si el ultimo estado fue RECUPERANDO/SIGUE_FALLANDO
         self.ultimo_error = ""
         self.t0 = time.monotonic()
         self.t_ult_h = None        # monotonic de la ultima H
@@ -132,6 +148,12 @@ class Visor:
                 self._cerrar_tara()
             if linea.startswith("#"):
                 self.cuenta["#"] += 1
+                pal = linea[1:].split()
+                if len(pal) >= 2 and pal[0] in ("ToF", "BNO055") and \
+                        pal[1] in ("RECUPERANDO", "RECUPERADO", "SIGUE_FALLANDO"):
+                    self.recup[(pal[0], pal[1])] += 1
+                    self.recup_eventos.append((ahora_iso(t_unix), t_mono, linea))
+                    self.falla_activa[pal[0]] = pal[1] != "RECUPERADO"
                 self._escribir("%s,%.3f,%.4f,%s\n" % (ahora_iso(t_unix), t_unix, self.offset, linea))
                 return
             if tipo not in CAMPOS or len(campos) != CAMPOS[tipo]:
@@ -141,15 +163,17 @@ class Visor:
             try:
                 if tipo == "H":
                     f = float(campos[4])
-                    self.fuerza.append((t_rel, f))
+                    self.celda_saturada = int(campos[3]) in RAW_SATURADO
+                    self.fuerza.append((t_rel, float("nan") if self.celda_saturada else f))
                     self.t_ult_h = t_mono
-                    if self.tarando_hasta is not None:
+                    if self.tarando_hasta is not None and not self.celda_saturada:
                         self.tara_muestras.append(f)
                 elif tipo == "T":
                     s, d, st = int(campos[3]), float(campos[4]), int(campos[5])
                     if s in self.tof:
                         self.tof[s].append((t_rel, d if st == 0 else float("nan")))
                     self.ultimo["T%d" % s] = campos
+                    self.cuenta["T%d" % s] += 1
                 elif tipo == "I":
                     ok = int(campos[4]) == 1
                     self.roll.append((t_rel, float(campos[5]) if ok else float("nan")))
@@ -181,6 +205,14 @@ class Visor:
             a.append("SIN DATOS")
         if self.t_ult_imu_ok is None or t - self.t_ult_imu_ok > SIN_DATOS_S:
             a.append("SIN IMU")
+        if self.celda_saturada:
+            a.append("CELDA SATURADA / SIN CELDA")
+        with self.lock:
+            for sensor, mal in self.falla_activa.items():
+                if mal:
+                    a.append("%s FALLANDO" % sensor)
+            if self.recup_eventos and t - self.recup_eventos[-1][1] < AVISO_RECUP_S:
+                a.append(self.recup_eventos[-1][2].lstrip("# ")[:60])
         return a
 
     def texto_tara(self):
@@ -198,10 +230,19 @@ class Visor:
             u = dict(self.ultimo)
             c = dict(self.cuenta)
             corr, err, off = self.corruptas, self.ultimo_error, self.offset
-        L = ["Lineas: H %d  T %d  I %d  S %d  E %d  #%d   corruptas: %d"
-             % (c.get("H", 0), c.get("T", 0), c.get("I", 0), c.get("S", 0),
-                c.get("E", 0), c.get("#", 0), corr)]
-        if "H" in u:
+            rec = dict(self.recup)
+            ev = list(self.recup_eventos[-3:])
+            vac = self.vacias
+        L = ["Lineas: H %d  T %d (ToF1 %d, ToF2 %d)  I %d  S %d  E %d  #%d   corruptas: %d  vacias: %d"
+             % (c.get("H", 0), c.get("T", 0), c.get("T1", 0), c.get("T2", 0), c.get("I", 0), c.get("S", 0),
+                c.get("E", 0), c.get("#", 0), corr, vac)]
+        if rec:
+            L.append("Recuperaciones: " + "  ".join("%s %s %d" % (k[0], k[1], n) for k, n in sorted(rec.items())))
+            for hora, _t, lin in ev:
+                L.append("  %s %s" % (hora[11:23], lin[:90]))
+        if "H" in u and int(u["H"][3]) in RAW_SATURADO:
+            L.append("Fuerza: CELDA SATURADA / SIN CELDA (raw %s)" % u["H"][3])
+        elif "H" in u:
             L.append("Fuerza: %8.2f N  (force_N ESP32 %.2f − offset %.2f; raw %s)"
                      % (float(u["H"][4]) - off, float(u["H"][4]), off, u["H"][3]))
         if "I" in u:
@@ -236,6 +277,8 @@ def lector(puerto, baud, v, parar):
                 cruda, buf = buf.split(b"\n", 1)
                 linea = cruda.decode("ascii", errors="replace").strip()
                 if not linea:
+                    with v.lock:
+                        v.vacias += 1
                     continue
                 if primera:
                     primera = False
@@ -249,7 +292,7 @@ def lector(puerto, baud, v, parar):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--puerto", default="/dev/ttyAMA4")
+    ap.add_argument("--puerto", default=PUERTO_ALES)
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--ventana_s", type=float, default=20.0)
     ap.add_argument("--carpeta", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos"))
@@ -258,6 +301,9 @@ def main():
     ap.add_argument("--tarar_al_inicio", action="store_true")
     ap.add_argument("--duracion_s", type=float, default=0, help="0 = hasta cerrar")
     args = ap.parse_args()
+    if os.path.realpath(args.puerto) == os.path.realpath(PUERTO_MOTORES) and os.path.exists(PUERTO_MOTORES):
+        sys.exit("ERROR: %s es el ESP32 de MOTORES (conector azul). Abrirlo lo reinicia y pierde el HOME. "
+                 "El de Ales va en el conector negro: %s" % (args.puerto, PUERTO_ALES))
 
     v = Visor(args.ventana_s, args.carpeta)
     parar = threading.Event()
@@ -303,7 +349,7 @@ def ventana(args, v, hilo, t_fin):
     from matplotlib.animation import FuncAnimation
     from matplotlib.widgets import Button
 
-    fig = plt.figure("Sensores ESP32 (UART4)", figsize=(12, 8.5))
+    fig = plt.figure("Sensores ESP32 de Ales (USB)", figsize=(12, 8.5))
     gs = fig.add_gridspec(5, 1, height_ratios=[0.5, 3, 3, 2, 1.5], hspace=0.35)
     ax_av = fig.add_subplot(gs[0]); ax_av.axis("off")
     ax_f = fig.add_subplot(gs[1])
@@ -311,7 +357,7 @@ def ventana(args, v, hilo, t_fin):
     ax_t = fig.add_subplot(gs[3], sharex=ax_f)
     ax_txt = fig.add_subplot(gs[4]); ax_txt.axis("off")
     l_f, = ax_f.plot([], [], lw=1.5); ax_f.set_ylabel("Fuerza − offset [N]"); ax_f.grid(alpha=.3)
-    l_r, = ax_r.plot([], [], lw=1.5, color="tab:orange"); ax_r.set_ylabel("Roll [°]"); ax_r.grid(alpha=.3)
+    l_r, = ax_r.plot([], [], lw=1.5, color="tab:orange"); ax_r.set_ylabel("Roll BNO055 [°]"); ax_r.grid(alpha=.3)
     l_t1, = ax_t.plot([], [], lw=1.2, label="ToF1")
     l_t2, = ax_t.plot([], [], lw=1.2, label="ToF2")
     ax_t.set_ylabel("Distancia [mm]"); ax_t.set_xlabel("Tiempo en la Pi [s]")
