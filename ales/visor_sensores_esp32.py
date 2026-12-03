@@ -13,7 +13,10 @@ Al abrir el puerto el ESP32 de Ales se reinicia (normal).
 '#' = mensaje del firmware: se guarda en el CSV. Los de recuperacion automatica
   '# ToF|BNO055 RECUPERANDO / RECUPERADO / SIGUE_FALLANDO ...' se cuentan con su hora y se avisan en pantalla.
 Tipo desconocido o n.o de campos distinto = corrupta (se cuenta). Lineas vacias: se ignoran y se cuentan.
-Celda: raw 8388607 / -8388608 = saturada o sin celda -> aviso y la fuerza no se grafica ni se usa para tarar.
+Celda: NO conectada desde 2026-12-03 (quedo deformada por un peso excesivo y no se volvera a conectar). Por defecto
+  el visor muestra "SIN CELDA", no grafica la fuerza ni tara (las lineas H se siguen contando y grabando tal cual,
+  su valor es la entrada del ADC sin celda, no una medicion). --con_celda vuelve a mostrarla si algun dia hay celda;
+  aun asi, raw 8388607 / -8388608 = "CELDA SATURADA / SIN CELDA" y no se grafica.
 Tras '# BNO055 RECUPERADO' no llegan I por ~0.6 s (normal). El angulo que importa del BNO055 es el ROLL.
 
 Ventana: fuerza (N, menos el offset de tara) y roll (deg) + ToF1/ToF2 (mm) aparte, panel de
@@ -56,8 +59,9 @@ def ahora_iso(t=None):
 class Visor:
     """Estado compartido entre el hilo lector y la ventana. Toda la logica vive aqui."""
 
-    def __init__(self, ventana_s, carpeta):
+    def __init__(self, ventana_s, carpeta, con_celda=False):
         self.lock = threading.Lock()
+        self.con_celda = con_celda
         n = int(ventana_s * 60) + 100
         self.fuerza = collections.deque(maxlen=n)   # (t_rel, force_N crudo del ESP32)
         self.roll = collections.deque(maxlen=n)     # (t_rel, deg o nan)
@@ -89,6 +93,9 @@ class Visor:
 
     # ---------- tara ----------
     def tarar(self):
+        if not self.con_celda:
+            self.msg_tara = "SIN CELDA: no se tara"
+            return
         with self.lock:
             if self.tarando_hasta is None:
                 self.tara_muestras = []
@@ -122,7 +129,8 @@ class Visor:
                 if self.t_tara is not None:
                     self.f.write("# TARA offset_N=%.4f hora=%s\n" % (self.offset, self.hora_tara))
                 else:
-                    self.f.write("# SIN TARA (offset_N=0)\n")
+                    self.f.write("# SIN TARA (offset_N=0)\n" if self.con_celda else
+                                 "# SIN CELDA (no conectada; las H no son medicion)\n")
                 self.f.write("t_pi_iso,t_pi_unix,offset_N,linea_esp32\n")
             else:
                 self.f.write("# fin=%s lineas=%d\n" % (ahora_iso(), self.lineas_grabadas))
@@ -163,7 +171,7 @@ class Visor:
             try:
                 if tipo == "H":
                     f = float(campos[4])
-                    self.celda_saturada = int(campos[3]) in RAW_SATURADO
+                    self.celda_saturada = (not self.con_celda) or int(campos[3]) in RAW_SATURADO
                     self.fuerza.append((t_rel, float("nan") if self.celda_saturada else f))
                     self.t_ult_h = t_mono
                     if self.tarando_hasta is not None and not self.celda_saturada:
@@ -205,7 +213,9 @@ class Visor:
             a.append("SIN DATOS")
         if self.t_ult_imu_ok is None or t - self.t_ult_imu_ok > SIN_DATOS_S:
             a.append("SIN IMU")
-        if self.celda_saturada:
+        if not self.con_celda:
+            a.append("SIN CELDA")
+        elif self.celda_saturada:
             a.append("CELDA SATURADA / SIN CELDA")
         with self.lock:
             for sensor, mal in self.falla_activa.items():
@@ -220,6 +230,8 @@ class Visor:
         if self.tarando_hasta is not None:
             return "TARANDO… no toques la celda", True
         if self.t_tara is None:
+            if not self.con_celda:
+                return "SIN CELDA (no se tara)", False
             return "Offset: SIN TARA (0 N)  %s" % self.msg_tara, True
         edad = time.monotonic() - self.t_tara
         return ("Offset: %.3f N  (hace %.0f s, %s)  %s"
@@ -240,7 +252,9 @@ class Visor:
             L.append("Recuperaciones: " + "  ".join("%s %s %d" % (k[0], k[1], n) for k, n in sorted(rec.items())))
             for hora, _t, lin in ev:
                 L.append("  %s %s" % (hora[11:23], lin[:90]))
-        if "H" in u and int(u["H"][3]) in RAW_SATURADO:
+        if "H" in u and not self.con_celda:
+            L.append("Fuerza: SIN CELDA (no conectada; H llega con raw %s, no es medicion)" % u["H"][3])
+        elif "H" in u and int(u["H"][3]) in RAW_SATURADO:
             L.append("Fuerza: CELDA SATURADA / SIN CELDA (raw %s)" % u["H"][3])
         elif "H" in u:
             L.append("Fuerza: %8.2f N  (force_N ESP32 %.2f − offset %.2f; raw %s)"
@@ -299,13 +313,15 @@ def main():
     ap.add_argument("--sin_grafica", action="store_true", help="solo terminal")
     ap.add_argument("--grabar", action="store_true", help="empezar grabando")
     ap.add_argument("--tarar_al_inicio", action="store_true")
+    ap.add_argument("--con_celda", action="store_true",
+                    help="hay celda de carga conectada (por defecto NO: quedo deformada 2026-12-03)")
     ap.add_argument("--duracion_s", type=float, default=0, help="0 = hasta cerrar")
     args = ap.parse_args()
     if os.path.realpath(args.puerto) == os.path.realpath(PUERTO_MOTORES) and os.path.exists(PUERTO_MOTORES):
         sys.exit("ERROR: %s es el ESP32 de MOTORES (conector azul). Abrirlo lo reinicia y pierde el HOME. "
                  "El de Ales va en el conector negro: %s" % (args.puerto, PUERTO_ALES))
 
-    v = Visor(args.ventana_s, args.carpeta)
+    v = Visor(args.ventana_s, args.carpeta, con_celda=args.con_celda)
     parar = threading.Event()
     hilo = threading.Thread(target=lector, args=(args.puerto, args.baud, v, parar), daemon=True)
     hilo.start()
@@ -356,7 +372,8 @@ def ventana(args, v, hilo, t_fin):
     ax_r = fig.add_subplot(gs[2], sharex=ax_f)
     ax_t = fig.add_subplot(gs[3], sharex=ax_f)
     ax_txt = fig.add_subplot(gs[4]); ax_txt.axis("off")
-    l_f, = ax_f.plot([], [], lw=1.5); ax_f.set_ylabel("Fuerza − offset [N]"); ax_f.grid(alpha=.3)
+    l_f, = ax_f.plot([], [], lw=1.5)
+    ax_f.set_ylabel("Fuerza − offset [N]" if v.con_celda else "Fuerza: SIN CELDA"); ax_f.grid(alpha=.3)
     l_r, = ax_r.plot([], [], lw=1.5, color="tab:orange"); ax_r.set_ylabel("Roll BNO055 [°]"); ax_r.grid(alpha=.3)
     l_t1, = ax_t.plot([], [], lw=1.2, label="ToF1")
     l_t2, = ax_t.plot([], [], lw=1.2, label="ToF2")
