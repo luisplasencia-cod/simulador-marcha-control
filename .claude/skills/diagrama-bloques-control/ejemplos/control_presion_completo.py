@@ -1,9 +1,16 @@
 r"""Diagrama de bloques del control de presion de la camara (bomba + valvula + sensor): el caso grande del proyecto NEMA.
 Es la UNICA copia de esta definicion; el lanzador C:\NEMA\esquema\generar_diagrama_bloques.py solo llama a este archivo.
 
+Version del 2026-11-24: refleja el firmware CON PROTECCIONES que corre en el ESP32 desde el 23-11
+(rampa del objetivo RAMP, tope de integral IMAX y retrocalculo AWT, limite blando SOFT, subida rapida RISE, falla 3 STALLT).
+La version anterior esta en C:\NEMA\respaldo\control_presion_completo_antes_protecciones_2026-11-24.py.
+
 Usa la biblioteca scripts/bloques.py (estilo en blanco y negro, matematica LaTeX, ecuaciones y variables en la leyenda).
 Escribe diagrama_control, leyenda_variables y ecuaciones (.svg y .png) en --salida y, si se da --pagina,
 reemplaza la tarjeta 7 de esa pagina HTML (figura en linea para marcar el bloque al elegir un campo). Se puede volver a correr.
+
+Convencion sin color:  borde doble = bloque agregado o modificado el 23-11 (firmware con protecciones);
+                       borde simple = ya existia; linea punteada = correccion interna del PID (anti-windup).
 
 Uso:
   python control_presion_completo.py --salida DIR                 solo las imagenes
@@ -15,100 +22,184 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-from bloques import Lienzo, guardar, svg_en_linea, tabla_ecuaciones, tabla_variables
+from bloques import LW, Lienzo, guardar, svg_en_linea, tabla_ecuaciones, tabla_variables  # noqa: E402
+from matplotlib.patches import Rectangle  # noqa: E402
+
+
+def bloque_nuevo(d, gid, x, y, w, h, nombre, sub=""):
+    """Bloque con borde doble: agregado o modificado en el firmware con protecciones."""
+    d.bloque(gid, x, y, w, h, nombre, sub)
+    d.ax.add_patch(Rectangle((x + 5, y + 5), w - 10, h - 10, fc="none", ec="black", lw=LW * 0.6, zorder=3.5))
 
 
 def diagrama():
-    W, H, FY = 1400, 700, 200
+    W, H = 1640, 1130
+    FY = 270          # eje del camino de adelante
+    FB = 810          # fila de la realimentacion
+    XC = 1450         # columna de la planta
     d = Lienzo(W, H)
-    # entrada, comparador y derivacion del error
-    d.segs([(10, FY), (88, FY)]); d.txt(14, FY - 24, r"$r(t)$", 21, ha="left")
-    d.suma("blk_sum", 115, FY, 26)
-    d.txt(78, FY + 30, "+", 21); d.txt(94, FY + 64, "−", 24)
-    d.segs([(141, FY), (206, FY)]); d.txt(172, FY - 24, r"$e(t)$", 21)
-    d.punto(212, FY)
-    # controlador PID: tres ramas en paralelo dentro de un recuadro punteado
-    d.recuadro_punteado(240, 50, 320, 300, "Controlador PID")
-    d.bloque("blk_kp", 270, 72, 160, 56, "Proporcional", r"$K_p$   (2)")
-    d.bloque("blk_ki", 270, 172, 160, 56, "Integral", r"$K_i$   (2)")
-    d.bloque("blk_kd", 270, 272, 160, 56, "Derivativo", r"$K_d$   (2)")
-    d.segs([(212, FY), (212, 100), (268, 100)])
-    d.segs([(212, FY), (268, FY)])
-    d.segs([(212, FY), (212, 300), (268, 300)])
-    d.suma("blk_sum2", 510, FY, 22)
-    d.segs([(430, 100), (510, 100), (510, FY - 24)])
-    d.segs([(430, FY), (486, FY)])
-    d.segs([(430, 300), (510, 300), (510, FY + 24)])
-    d.txt(532, 150, "+", 20); d.txt(456, FY - 12, "+", 20); d.txt(532, 262, "+", 20)
-    # camino de adelante: limite, zona muerta, rampa, bomba, camara
-    d.segs([(532, FY), (608, FY)]); d.txt(585, FY - 30, r"$u^{*}$", 21)
-    d.bloque("blk_sat", 610, 170, 120, 60, "Saturación", "(2)")
-    d.segs([(730, FY), (778, FY)]); d.txt(754, FY - 46, r"$u$", 21)
-    d.bloque("blk_dz", 780, 170, 150, 60, "Zona muerta", r"$\mathrm{MIN}$   (3)")
-    d.segs([(930, FY), (968, FY)]); d.txt(949, FY - 48, r"$\mathrm{PWM}^{*}$", 19)
-    d.bloque("blk_rp", 970, 170, 90, 60, "Rampa", r"$\mathrm{SLEW}$ (4)")
-    d.segs([(1060, FY), (1098, FY)]); d.txt(1079, FY - 48, r"$\mathrm{PWM}$", 19)
-    d.bloque("blk_bo", 1100, 170, 90, 60, "Bomba", "(M1)")
-    d.segs([(1190, FY), (1228, FY)]); d.txt(1209, FY - 46, r"$F$", 21)
-    d.bloque("blk_ca", 1230, 170, 90, 60, "Cámara", "(M2)")
-    d.segs([(1320, FY), (1350, FY)], flecha=False); d.txt(1344, FY - 30, r"$p(t)$", 21); d.punto(1350, FY)
-    # realimentacion: sensor, filtro, de vuelta al comparador
-    d.segs([(1350, FY), (1350, 470), (1292, 470)])
-    d.bloque("blk_se", 1150, 440, 140, 60, "Sensor", "(M3)")
-    d.segs([(1150, 470), (1062, 470)]); d.txt(1106, 446, r"$p_m(t)$", 20)
-    d.bloque("blk_fi", 900, 440, 160, 60, "Filtro", r"$\mathrm{TAU}$   (1)")
-    d.segs([(900, 470), (115, 470), (115, FY + 28)]); d.txt(640, 446, r"$y(t)$", 21)
-    d.punto(1106, 470); d.punto(640, 470)
-    # ventilacion por pulsos de valvula (entra a la camara rodeando el dibujo, sin cruzar la realimentacion)
-    d.segs([(640, 470), (640, 570)])
-    d.bloque("blk_vt", 520, 570, 240, 60, r"¿$y > r + \mathrm{BAND}$?", "(5)")
-    d.segs([(520, 600), (472, 600)]); d.txt(496, 586, "sí", 18)
-    d.bloque("blk_pu", 250, 570, 220, 60, "Pulso de válvula", r"$\mathrm{VTAU}$   (5)")
-    d.segs([(360, 630), (360, 680), (1388, 680), (1388, 60), (1275, 60), (1275, 168)])
-    d.txt(900, 666, "válvula sin energía: vacía la cámara", 15)
-    # proteccion
-    d.segs([(1106, 470), (1106, 570)])
-    d.bloque("blk_mx", 1010, 570, 190, 60, "Protección", r"$\mathrm{MAX}$   (6)")
-    d.segs([(1200, 600), (1262, 600)]); d.txt(1232, 586, "OFF", 17)
+
+    # --- objetivo y rampa del objetivo (1)
+    d.segs([(4, FY), (28, FY)]); d.txt(8, FY - 26, r"$r$", 21, ha="left")
+    bloque_nuevo(d, "blk_rref", 30, FY - 30, 218, 60, "Rampa del objetivo", r"$\mathrm{RAMP}$   (1)")
+    d.segs([(248, FY), (299, FY)]); d.txt(272, FY - 26, r"$r_f$", 21)
+    d.suma("blk_sum", 325, FY, 26)
+    d.txt(292, FY + 24, "+", 20); d.txt(306, FY + 60, "−", 24)
+
+    # --- error y PID (2): I arriba, P al centro, D abajo (D sobre la medida y)
+    d.segs([(351, FY), (386, FY)]); d.txt(368, FY - 26, r"$e$", 21)
+    d.punto(392, FY)
+    d.recuadro_punteado(420, 135, 320, 270)
+    d.txt(652, 116, "Controlador PID", 21)
+    bloque_nuevo(d, "blk_ki", 450, FY - 118, 160, 56, "Integral", r"$K_i,\ T_t,\ I_{\max}$   (2)")
+    d.bloque("blk_kp", 450, FY - 28, 160, 56, "Proporcional", r"$K_p$   (2)")
+    d.bloque("blk_kd", 450, FY + 62, 160, 56, "Derivativo", r"$K_d$   (2)")
+    d.segs([(392, FY), (392, FY - 90), (448, FY - 90)])
+    d.segs([(392, FY), (448, FY)])
+    d.suma("blk_sum2", 690, FY, 22)
+    d.segs([(610, FY - 90), (690, FY - 90), (690, FY - 24)])
+    d.segs([(610, FY), (666, FY)])
+    d.segs([(610, FY + 90), (690, FY + 90), (690, FY + 24)])
+    d.txt(710, FY - 46, "+", 20); d.txt(650, FY - 14, "+", 20); d.txt(712, FY + 46, "−", 24)
+    # derivada sobre la medida: y sube desde la realimentacion
+    d.segs([(530, FB), (530, FY + 120)]); d.txt(544, 560, r"$y$", 21, ha="left")
+
+    # --- camino de adelante: saturacion, zona muerta, rampa de PWM, bomba
+    d.segs([(712, FY), (883, FY)]); d.txt(800, FY - 30, r"$u_c$", 20)
+    d.bloque("blk_sat", 885, FY - 30, 120, 60, "Saturación", "0–100 %   (3)")
+    # anti-windup por retrocalculo: de la saturacion al integrador (punteada)
+    d.segs([(945, FY - 30), (945, 95), (475, 95), (475, FY - 120)], punteada=True)
+    d.txt(958, 160, r"$u_s - u_c$", 20, ha="left")
+    d.segs([(1005, FY), (1045, FY)]); d.txt(1025, FY - 46, r"$u_s$", 20)
+    d.bloque("blk_dz", 1047, FY - 30, 140, 60, "Zona muerta", r"$\mathrm{MIN}$   (4)")
+    d.segs([(1187, FY), (1225, FY)]); d.txt(1206, FY - 52, r"$\mathrm{PWM}^{*}$", 19)
+    d.bloque("blk_rp", 1227, FY - 30, 140, 60, "Rampa PWM", r"$\mathrm{SLEW}$   (5)")
+    d.segs([(1367, FY), (XC, FY), (XC, 328)]); d.txt(1408, FY - 26, r"$\mathrm{PWM}$", 19)
+
+    # --- planta en columna: bomba, suma de caudales (con la fuga), camara
+    d.bloque("blk_bo", XC - 50, 330, 100, 60, "Bomba", "(M1)")
+    d.segs([(XC, 390), (XC, 556)]); d.txt(XC + 14, 470, r"$F$", 21, ha="left")
+    d.suma("blk_sumq", XC, 580, 22)
+    d.txt(XC - 16, 548, "+", 20)
+    d.segs([(1560, 580), (XC + 24, 580)]); d.txt(1520, 556, r"fuga $q_\ell$", 17)
+    d.txt(XC + 34, 604, "−", 24)
+    d.segs([(XC, 602), (XC, 638)]); d.txt(XC + 14, 620, r"$q$", 21, ha="left")
+    d.bloque("blk_ca", XC - 50, 640, 100, 60, "Cámara", "(M2)")
+    d.segs([(XC, 700), (XC, FB), (1372, FB)]); d.txt(XC + 14, 722, r"$p$", 21, ha="left")
+
+    # --- realimentacion: sensor, ruido, filtro
+    d.bloque("blk_se", 1250, FB - 30, 120, 60, "Sensor", "(M3)")
+    d.suma("blk_sumn", 1190, FB, 20)
+    d.segs([(1250, FB), (1212, FB)])
+    d.txt(1226, FB - 20, "+", 18)
+    d.segs([(1190, FB + 72), (1190, FB + 22)]); d.txt(1190, FB + 88, r"$n$", 21); d.txt(1208, FB + 38, "+", 18)
+    d.segs([(1170, FB), (742, FB)]); d.txt(1086, FB - 26, r"$p_m$", 20)
+    d.punto(1140, FB)
+    d.punto(790, FB)
+    d.bloque("blk_fi", 590, FB - 30, 150, 60, "Filtro", r"$\mathrm{TAU}$   (6)")
+    d.segs([(590, FB), (325, FB), (325, FY + 28)]); d.txt(560, FB - 26, r"$y$", 21)
+    d.punto(530, FB)
+
+    # --- protecciones con y_s (fila 1): falla a la izquierda, limite blando y subida rapida a la derecha
+    BY1, BY2 = 920, 1030
+    XM = 790
+    d.segs([(XM, FB), (XM, BY2 - 32)])
+    d.punto(XM, BY1)
+    d.segs([(XM, BY1), (XM - 58, BY1)])
+    bloque_nuevo(d, "blk_fa", XM - 260, BY1 - 30, 200, 60, "Falla de bomba", r"$T_f,\ d_s$   (10)")
+    d.segs([(XM - 260, BY1), (XM - 320, BY1)]); d.txt(XM - 290, BY1 - 22, "OFF", 16)
+    d.segs([(XM, BY1), (XM + 58, BY1)])
+    bloque_nuevo(d, "blk_lb", XM + 60, BY1 - 30, 230, 60, "Límite blando", r"$\mathrm{SOFT},\ \mathrm{RISE}$   (8)")
+    d.segs([(XM + 290, BY1), (XM + 372, BY1)]); d.txt(XM + 331, BY1 - 34, "PWM 0", 16)
+    # corte duro con p_m (existente)
+    d.segs([(1140, FB), (1140, BY2 - 32)])
+    d.bloque("blk_mx", 1060, BY2 - 30, 160, 60, "Corte duro", r"$\mathrm{MAX}$   (9)")
+    d.segs([(1220, BY2), (1280, BY2)]); d.txt(1250, BY2 - 22, "OFF", 16)
+
+    # --- ventilacion (fila 2): decision con y, pulso, valvula sobre la camara
+    d.bloque("blk_vt", XM - 140, BY2 - 30, 280, 60, r"¿$y > r_f + \mathrm{BAND}$?", "(7)")
+    d.segs([(XM - 140, BY2), (XM - 198, BY2)]); d.txt(XM - 169, BY2 - 20, "sí", 17)
+    d.bloque("blk_pu", XM - 440, BY2 - 30, 240, 60, "Pulso de válvula", r"$\mathrm{VTAU}$   (7)")
+    d.segs([(XM - 320, BY2 + 30), (XM - 320, 1105), (1605, 1105), (1605, 670), (XC + 52, 670)])
+    d.txt(1000, 1089, "válvula sin energía: vacía la cámara", 15)
     return d.fig
 
 
 VARIABLES = [
-    (r"$r(t)$", "objetivo de presión (mbar; la página lo pide en mmHg)"),
-    (r"$e(t)$", "error: $r(t) - y(t)$"),
-    (r"$u^{*}(t)$", "salida del PID sin limitar"),
-    (r"$u(t)$", "salida del PID limitada a 0–100 %"),
-    (r"$\mathrm{PWM}^{*}(t)$", "potencia pedida tras saltar la zona muerta (%)"),
-    (r"$\mathrm{PWM}(t)$", "potencia que recibe la bomba tras la rampa (%)"),
-    (r"$F(t)$", "presión por segundo que aporta la bomba (mbar/s)"),
-    (r"$p(t)$", "presión real en la cámara (mbar)"),
-    (r"$p_m(t)$", "presión que entrega el sensor: $p$ más ruido $n$ (mbar)"),
-    (r"$y(t)$", "presión filtrada; la que ve el control (mbar)"),
-    (r"$I$", "integral del error acumulada dentro del PID (%)"),
+    ("", "borde doble: agregado o modificado el 23-11 (firmware con protecciones)"),
+    ("", "borde simple: ya existía"),
+    ("", "línea punteada: corrección interna del PID (anti-windup)"),
     None,
+    (r"$r$", r"objetivo (mbar); la página lo pide en mmHg: $r = 1{,}333\ r_{\mathrm{mmHg}}$"),
+    (r"$r_f$", "objetivo después de la rampa (mbar); el que usa todo el lazo"),
+    (r"$e$", "error: $r_f - y$ (mbar)"),
+    (r"$u_c$", r"salida del PID: $K_p e + I - K_d \dot{y}$ (%)"),
+    (r"$u_s$", "salida saturada a 0–100 % (%)"),
+    (r"$I$", r"integral del PID, con tope $I_{\max}$ y retrocálculo (%)"),
+    (r"$\mathrm{PWM}^{*},\ \mathrm{PWM}$", "potencia tras la zona muerta y tras la rampa (%)"),
+    (r"$F$", "presión por segundo que aporta la bomba (mbar/s)"),
+    (r"$q_\ell,\ q$", "salida por fuga y aporte neto a la cámara (mbar/s)"),
+    (r"$p$", "presión real en la cámara (mbar)"),
+    (r"$n,\ p_m$", "ruido del sensor y lectura cruda: $p + n$ (mbar)"),
+    (r"$y,\ \dot{y}$", "presión filtrada y su derivada (mbar, mbar/s); la que ve el control"),
+    (r"$y_s$", "presión con filtro corto (~20 ms): la usan los bloques (8) y (10)"),
+    None,
+    (r"$\Delta t$", "paso de cálculo: 10 ms (100 Hz)"),
+    (r"$\mathrm{RAMP}$", "velocidad máxima de la rampa del objetivo (mbar/s); 0 = salto"),
     (r"$K_p,\ K_i,\ K_d$", "ganancias proporcional, integral y derivativa"),
+    (r"$T_t,\ I_{\max}$", "retrocálculo AWT (s) y tope de la integral IMAX (%)"),
+    (r"$\mathrm{MIN},\ \mathrm{SLEW}$", "zona muerta de la bomba (%) y subida máxima del PWM (%/s)"),
     (r"$\mathrm{TAU}$", "constante de tiempo del filtro (s)"),
-    (r"$\mathrm{MIN}$", "PWM desde el que la bomba mueve aire: zona muerta (%)"),
-    (r"$\mathrm{SLEW}$", "subida máxima del PWM (% por segundo)"),
-    (r"$\mathrm{BAND}$", "margen sobre el objetivo antes de ventilar (mbar)"),
-    (r"$\mathrm{VTAU}$", "constante de tiempo de vaciado que fija el largo del pulso (s)"),
-    (r"$\mathrm{MAX}$", "presión de corte (mbar)"),
-    (r"$\Delta t$", "paso de cálculo: 10 ms"),
-    (r"$\tau_\ell,\ \tau_v,\ F_0,\ b,\ d_{\min}$", "modelo de la cámara y la bomba (M1, M2); se miden"),
+    (r"$\mathrm{BAND},\ \mathrm{VTAU}$", "margen antes de ventilar (mbar) y constante del pulso (s)"),
+    (r"$\mathrm{SOFT},\ \mathrm{RISE}$", "margen del límite blando bajo MAX (mbar) y umbral de subida rápida (mbar/s)"),
+    (r"$\mathrm{MAX}$", "corte duro (mbar); el firmware no deja pasar de 95"),
+    (r"$T_f,\ d_s$", "STALLT (s) y STALLD (%): bomba casi al máximo sin respuesta → falla 3"),
+    (r"$\tau_\ell,\ \tau_v,\ F_0,\ b,\ d_{\min}$", "modelo de la cámara y la bomba (M1, M2); se miden con la calibración"),
 ]
 
+
+def leyenda():
+    fig = tabla_variables(VARIABLES, titulo="Variables y parámetros", ancho=1020, col2=300)
+    ax = fig.axes[0]
+    y0, paso = 58, 31
+    x, w, h = 20, 120, 22
+    yc = y0
+    ax.add_patch(Rectangle((x, yc - h / 2), w, h, fc="white", ec="black", lw=LW))
+    ax.add_patch(Rectangle((x + 4, yc - h / 2 + 4), w - 8, h - 8, fc="none", ec="black", lw=LW * 0.6))
+    yc = y0 + paso
+    ax.add_patch(Rectangle((x, yc - h / 2), w, h, fc="white", ec="black", lw=LW))
+    yc = y0 + 2 * paso
+    ax.plot([x, x + w - 14], [yc, yc], color="black", lw=LW, ls=(0, (5, 3.5)))
+    ax.annotate("", xy=(x + w, yc), xytext=(x + w - 16, yc),
+                arrowprops=dict(arrowstyle="-|>", color="black", lw=LW, mutation_scale=18, shrinkA=0, shrinkB=0))
+    return fig
+
+
 ECUACIONES = [
-    ("(1)", r"$y_n = y_{n-1} + \dfrac{\Delta t}{\mathrm{TAU} + \Delta t}\,\left(p_{m,n} - y_{n-1}\right)$", "Filtro de la medición", 62),
-    ("(2)", r"$e = r - y$", "PID", 36),
-    ("", r"$u^{*} = K_p\,e + I - K_d\,\dfrac{dy}{dt}$", "", 62),
-    ("", r"$I_n = I_{n-1} + K_i\,e\,\Delta t$", "", 36),
-    ("", r"$u = \min\left(100,\ \max\left(0,\ u^{*}\right)\right)$", "", 40),
-    ("(3)", r"$\mathrm{PWM}^{*} = \mathrm{MIN} + u\,\dfrac{100 - \mathrm{MIN}}{100}\quad (u > 0{,}5)\qquad \mathrm{PWM}^{*} = 0\quad (u \leq 0{,}5)$", "Zona muerta", 62),
-    ("(4)", r"$\mathrm{PWM}_n = \min\left(\mathrm{PWM}^{*},\ \mathrm{PWM}_{n-1} + \mathrm{SLEW}\,\Delta t\right)$", "Rampa de subida", 40),
-    ("(5)", r"$y > r + \mathrm{BAND}\ \Rightarrow\ t_{\mathrm{pulso}} = \mathrm{VTAU}\,\ln\dfrac{y}{r}\ ,\quad 10\ \mathrm{ms} \leq t_{\mathrm{pulso}} \leq 100\ \mathrm{ms}$", "Ventilación", 62),
-    ("(6)", r"$p_m \geq \mathrm{MAX}\ \Rightarrow\ \mathrm{OFF}$", "Protección", 40),
+    ("(1)", r"$r_f[k] = r_f[k-1] + \mathrm{sat}_{\pm R\,\Delta t}\left(r - r_f[k-1]\right),\qquad R = \mathrm{RAMP}$",
+     "Rampa del objetivo", 40, "RAMP = 0: $r_f = r$"),
+    ("", r"$\mathrm{sat}_{\pm a}(x) = \min(a,\ \max(-a,\ x))$", "", 40),
+    ("(2)", r"$e[k] = r_f[k] - y[k]$", "PID con anti-windup", 38),
+    ("", r"$u_c = K_p\,e + I - K_d\,\dot{y},\qquad \dot{y}[k] = \dfrac{y[k] - y[k-1]}{\Delta t}$", "", 62),
+    ("", r"$I[k+1] = \min\left(I_{\max},\ I[k] + K_i\,\Delta t\,e[k] + \dfrac{\Delta t}{T_t}\left(u_s[k] - u_c[k]\right)\right),\quad I \geq 0$",
+     "", 62, "retrocálculo si $T_t > 0$"),
+    ("(3)", r"$u_s = \min\left(100,\ \max\left(0,\ u_c\right)\right)$", "Saturación", 40),
+    ("(4)", r"$\mathrm{PWM}^{*} = \mathrm{MIN} + u_s\,\dfrac{100 - \mathrm{MIN}}{100}\quad (u_s > 0{,}5)\qquad \mathrm{PWM}^{*} = 0\quad (u_s \leq 0{,}5)$",
+     "Zona muerta", 62),
+    ("(5)", r"$\mathrm{PWM}[k] = \min\left(\mathrm{PWM}^{*},\ \mathrm{PWM}[k-1] + \mathrm{SLEW}\,\Delta t\right)$", "Rampa de PWM", 40),
+    ("(6)", r"$y[k] = y[k-1] + \dfrac{\Delta t}{\mathrm{TAU} + \Delta t}\,\left(p_m[k] - y[k-1]\right)$", "Filtro de la medición", 62),
+    ("(7)", r"$y > r_f + \mathrm{BAND}\ \Rightarrow\ T_v = \mathrm{VTAU}\,\ln\dfrac{y}{r_f}\ ,\quad 10\ \mathrm{ms} \leq T_v \leq 100\ \mathrm{ms}$",
+     "Ventilación", 62, "BAND grande = sin ventilación"),
+    ("(8)", r"$y_s \geq \max\left(\mathrm{MAX} - \mathrm{SOFT},\ r_f + \frac{\mathrm{BAND}}{2}\right)\ \Rightarrow\ \mathrm{PWM} = 0$",
+     "Límite blando", 62, "y pulso de válvula; SOFT = 0: apagado"),
+    ("", r"$\dot{y}_s > \mathrm{RISE}\ \ \mathrm{y}\ \ y_s + 0{,}2\,\dot{y}_s > r_f + \mathrm{BAND}\ \Rightarrow\ \mathrm{PWM} = 0$",
+     "Subida rápida", 62, "sin integrar; RISE = 0: apagada"),
+    ("(9)", r"$p_m \geq \mathrm{MAX}\ \Rightarrow\ \mathrm{OFF}$", "Corte duro", 40, "falla 2"),
+    ("(10)", r"$\mathrm{PWM} \geq d_s\ \ \mathrm{y}\ \ \Delta y_s < 2\ \mathrm{mbar}\ \mathrm{en}\ T_f\ \Rightarrow\ \mathrm{OFF}$",
+     "Falla: bomba sin respuesta", 40, "falla 3; $T_f$ = STALLT, 0 = apagada"),
     ("(M1)", r"$F = F_0 - b\,p\quad (\mathrm{PWM} \geq d_{\min}) \qquad F = 0\quad (\mathrm{PWM} < d_{\min})$", "Bomba (modelo)", 40),
-    ("(M2)", r"$\dfrac{dp}{dt} = F - \dfrac{p}{\tau_\ell}\ ;\qquad \dfrac{dp}{dt} = -\dfrac{p}{\tau_v}$", "Cámara (modelo)", 62, "con la válvula abierta"),
+    ("(M2)", r"$q = F - q_\ell,\quad q_\ell = \dfrac{p}{\tau_\ell};\qquad \dfrac{dp}{dt} = q;\qquad \dfrac{dp}{dt} = -\dfrac{p}{\tau_v}$",
+     "Cámara (modelo)", 62, "la segunda con la válvula abierta"),
     ("(M3)", r"$p_m = p + n$", "Sensor (modelo)", 40),
 ]
 
@@ -122,8 +213,9 @@ def tarjeta(svg, web):
     Tipografía de ecuación LaTeX y estilo de libro de texto (Åström y Murray, <i>Feedback Systems</i>); referencias en el documento "Control PID".</div>
   {svg}
   <div class="cap">
-    <p><b>Figura 1.</b> Lazo de control de presión de la cámara; se calcula cada Δt = 10 ms en el ESP32. Cada círculo suma las señales con su signo,
-      un punto es una derivación de la misma señal, el recuadro punteado es el controlador PID y (n) remite a la ecuación del mismo número.
+    <p><b>Figura 1.</b> Lazo de control de presión de la cámara con el firmware de protecciones (flasheado el 23-11); se calcula cada Δt = 10 ms en el ESP32.
+      Cada círculo suma las señales con su signo, un punto es una derivación de la misma señal, el recuadro punteado es el controlador PID,
+      el borde doble marca lo agregado el 23-11 y (n) remite a la ecuación del mismo número.
       Con el equipo conectado manda lo medido; los bloques (M1) a (M3) son el modelo de la simulación, no el firmware.</p>
     <div class="capimgs">
       <img src="{web}/leyenda_variables.svg" alt="Variables y parámetros de la figura 1">
