@@ -1,0 +1,25 @@
+--- "a/Codigo ESP32 MOV/platformIO_control_trayectoria_v1/src/main.cpp"
++++ "b/Codigo ESP32 MOV/platformIO_control_trayectoria_v1/src/main.cpp"
+@@ -274,6 +274,19 @@
+
+ void run_calibration(){
++  // Fix 2026-12-15 (ver reportes/2026-12-15_bug_run_bloqueado_continuous_mode.md):
++  // v4 agrego `continuous_mode` por eje para SET_VEL (lazo de Fz), pero solo lo
++  // inicializa en axis_init() (una vez, al arrancar el ESP32). Si un eje queda en
++  // modo continuo sin que el firmware alcance a desarmarlo bien (ej. un corte de
++  // comunicacion a mitad de un SET_VEL, o cualquier camino que no pase por el
++  // desarme normal de axis_stop()), la bandera queda pegada en RAM PARA SIEMPRE:
++  // ni HOME ni reabrir el puerto serie la limpian (eso solo reinicia el lado RPi,
++  // no el ESP32). Consecuencia observada: RUN rechazado con ERROR de forma
++  // permanente y reproducible, sin mover nada, hasta apagar y prender el ESP32.
++  // Se limpia aqui, al INICIO de cada HOME, para que calibrar deje los 3 ejes en
++  // un estado conocido sin importar que haya pasado antes.
++  portENTER_CRITICAL(&axes_mux);
++  if (axis_x.continuous_mode) { timerAlarmDisable(axis_x.timer); timerStop(axis_x.timer); axis_x.continuous_mode = 0; axis_x.step_state = 0; }
++  if (axis_y.continuous_mode) { timerAlarmDisable(axis_y.timer); timerStop(axis_y.timer); axis_y.continuous_mode = 0; axis_y.step_state = 0; }
++  if (axis_k.continuous_mode) { timerAlarmDisable(axis_k.timer); timerStop(axis_k.timer); axis_k.continuous_mode = 0; axis_k.step_state = 0; }
++  portEXIT_CRITICAL(&axes_mux);
++
+   // Axis Y calibration
+   axis_calibrate_range(axis_y, HOMING_SEARCH_LIMIT_Y_STEPS, HOMING_MIN_POSITION_Y_STEPS, HOMING_BACKOFF_Y_STEPS, HOMING_SPEED_Y_STEPS_PER_SEC);
+   // Axis X calibration
